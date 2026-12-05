@@ -1,0 +1,10 @@
+{
+  "t01_refund": {"name": "refund", "params": [["captured", "UInt64"], ["refunded_so_far", "UInt64"], ["request", "UInt64"]], "returns": "UInt64"},
+  "t02_rounding": {"name": "to_cents", "params": [["amount_e4", "Int64"]], "returns": "Int64"},
+  "t03_fee": {"name": "processing_fee", "params": [["gross", "UInt64"], ["discount", "UInt64"]], "returns": "UInt64"},
+  "t04_idempotency": {"name": "settle_batch", "params": [["keys", "Slice<UInt64>"], ["amounts", "Slice<UInt64>"], ["opening_balance", "UInt64"]], "returns": "UInt64"},
+  "t05_daily_cap": {"name": "within_daily_cap", "params": [["times", "Slice<Int64>"], ["amounts", "Slice<UInt64>"], ["new_time", "Int64"], ["new_amount", "UInt64"], ["utc_offset_minutes", "Int64"], ["cap", "UInt64"]], "returns": "UInt64"},
+  "t06_fx_quote": {"name": "convert_with_quote", "params": [["amount", "UInt64"], ["rate_e6", "UInt64"], ["quoted_at", "Int64"], ["now", "Int64"], ["ttl_seconds", "Int64"]], "returns": "UInt64"},
+  "t07_fx_once": {"name": "billed_amount", "params": [["amount", "UInt64"], ["amount_ccy", "UInt64"], ["card_ccy", "UInt64"], ["rate_e6", "UInt64"]], "returns": "UInt64"},
+  "t08_journal": {"name": "journal_is_valid", "params": [["accounts", "Slice<UInt64>"], ["amounts", "Slice<Int64>"]], "returns": "UInt64"}
+}
