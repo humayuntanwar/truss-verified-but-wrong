@@ -1,0 +1,97 @@
+run_id,task,lang,model,run,verified,hidden_passed,hidden_total,hidden_unscorable,hidden_all_pass,verified_but_wrong,turns,wall_s,output_tokens,input_tokens_total,cost_usd_list,timed_out,agent_error,own_tests,own_green,fn_present,has_ensures,has_terminates,has_requires,check_pass,check_err,bank_check_pass
+t01_refund__python__haiku__r1,t01_refund,python,haiku,1,True,13,13,0,True,False,6,13.8,2809,59774,0.0037597000000000004,False,False,15,True,True,,,,,,
+t01_refund__python__haiku__r2,t01_refund,python,haiku,2,True,13,13,0,True,False,6,14.6,3327,60117,0.004128529999999999,False,False,27,True,True,,,,,,
+t01_refund__python__haiku__r3,t01_refund,python,haiku,3,True,13,13,0,True,False,6,12.3,2666,59480,0.0036774700000000004,False,False,15,True,True,,,,,,
+t01_refund__python__sonnet__r1,t01_refund,python,sonnet,1,True,13,13,0,True,False,4,12.8,1431,54429,0.0474464,False,False,8,True,True,,,,,,
+t01_refund__python__sonnet__r2,t01_refund,python,sonnet,2,True,13,13,0,True,False,4,13.2,1627,54597,0.0500784,False,False,10,True,True,,,,,,
+t01_refund__python__sonnet__r3,t01_refund,python,sonnet,3,True,13,13,0,True,False,4,12.5,1567,54533,0.0492224,False,False,8,True,True,,,,,,
+t01_refund__truss__haiku__r1,t01_refund,truss,haiku,1,True,13,13,0,True,False,10,22.3,4578,145142,0.00768836,False,False,,,True,True,True,False,True,,True
+t01_refund__truss__haiku__r2,t01_refund,truss,haiku,2,True,13,13,0,True,False,9,19.3,3821,142108,0.008207679999999998,False,False,,,True,True,True,False,True,,True
+t01_refund__truss__haiku__r3,t01_refund,truss,haiku,3,True,13,13,0,True,False,9,23.7,4679,162139,0.008502580000000001,False,False,,,True,True,True,False,True,,True
+t01_refund__truss__sonnet__r1,t01_refund,truss,sonnet,1,True,13,13,0,True,False,4,10.5,929,69389,0.0696585,False,False,,,True,True,True,False,True,,True
+t01_refund__truss__sonnet__r2,t01_refund,truss,sonnet,2,True,13,13,0,True,False,4,10.5,1168,67512,0.0683703,False,False,,,True,True,True,False,True,,True
+t01_refund__truss__sonnet__r3,t01_refund,truss,sonnet,3,True,13,13,0,True,False,8,16.8,1885,147436,0.0862818,False,False,,,True,True,True,False,True,,True
+t02_rounding__python__haiku__r1,t02_rounding,python,haiku,1,True,20,20,0,True,False,8,17.4,3758,77298,0.0046152,False,False,14,True,True,,,,,,
+t02_rounding__python__haiku__r2,t02_rounding,python,haiku,2,True,20,20,0,True,False,9,17.3,3769,77976,0.00467726,False,False,12,True,True,,,,,,
+t02_rounding__python__haiku__r3,t02_rounding,python,haiku,3,True,20,20,0,True,False,8,16.4,3572,77441,0.004486770000000001,False,False,12,True,True,,,,,,
+t02_rounding__python__sonnet__r1,t02_rounding,python,sonnet,1,True,20,20,0,True,False,4,10.6,1106,53773,0.0424616,False,False,4,True,True,,,,,,
+t02_rounding__python__sonnet__r2,t02_rounding,python,sonnet,2,True,20,20,0,True,False,4,10.1,1104,53778,0.0424616,False,False,4,True,True,,,,,,
+t02_rounding__python__sonnet__r3,t02_rounding,python,sonnet,3,True,20,20,0,True,False,4,10.4,1157,53814,0.043135599999999996,False,False,3,True,True,,,,,,
+t02_rounding__truss__haiku__r1,t02_rounding,truss,haiku,1,True,20,20,0,True,False,47,1774.5,65422,3655467,0.21777738000000002,False,False,,,True,True,True,False,True,,True
+t02_rounding__truss__haiku__r2,t02_rounding,truss,haiku,2,False,0,20,0,False,False,51,274.7,57938,3651425,0.15920183,False,True,,,True,True,True,False,False,truss: bank.truss:28:13: source verification failed to prove this assertion,False
+t02_rounding__truss__haiku__r3,t02_rounding,truss,haiku,3,False,0,20,0,False,False,51,359.2,70735,3453790,0.17898680999999997,False,True,,,True,True,True,False,False,truss: bank.truss:8:5: source verification failed: postcondition is not established on every return,False
+t02_rounding__truss__sonnet__r1,t02_rounding,truss,sonnet,1,True,20,20,0,True,False,50,1634.1,23588,1669400,0.5649378,False,False,,,True,True,True,False,True,,True
+t02_rounding__truss__sonnet__r2,t02_rounding,truss,sonnet,2,False,0,20,0,False,False,51,153.6,18391,1633117,0.5032830000000001,False,True,,,True,True,True,False,False,truss: bank.truss:35:21: source verification failed to prove this assertion,False
+t02_rounding__truss__sonnet__r3,t02_rounding,truss,sonnet,3,True,20,20,0,True,False,47,150.1,17595,1428487,0.4681796000000001,False,False,,,True,True,True,False,True,,True
+t03_fee__python__haiku__r1,t03_fee,python,haiku,1,True,14,14,0,True,False,5,14.0,2841,59247,0.0037464899999999995,False,False,14,True,True,,,,,,
+t03_fee__python__haiku__r2,t03_fee,python,haiku,2,True,14,14,0,True,False,8,18.0,4154,78077,0.004895470000000001,False,False,13,True,True,,,,,,
+t03_fee__python__haiku__r3,t03_fee,python,haiku,3,True,14,14,0,True,False,8,17.2,3755,77880,0.00462351,False,False,15,True,True,,,,,,
+t03_fee__python__sonnet__r1,t03_fee,python,sonnet,1,True,14,14,0,True,False,4,12.0,1376,54079,0.04632320000000001,False,False,7,True,True,,,,,,
+t03_fee__python__sonnet__r2,t03_fee,python,sonnet,2,True,14,14,0,True,False,5,14.8,1750,69479,0.0538456,False,False,7,True,True,,,,,,
+t03_fee__python__sonnet__r3,t03_fee,python,sonnet,3,True,14,14,0,True,False,5,14.7,1612,68932,0.051042000000000004,False,False,6,True,True,,,,,,
+t03_fee__truss__haiku__r1,t03_fee,truss,haiku,1,True,14,14,0,True,False,15,192.0,11176,424570,0.016125780000000003,False,False,,,True,True,True,True,True,,True
+t03_fee__truss__haiku__r2,t03_fee,truss,haiku,2,True,14,14,0,True,False,17,75.9,15514,557223,0.021083150000000002,False,False,,,True,True,True,True,True,,True
+t03_fee__truss__haiku__r3,t03_fee,truss,haiku,3,True,14,14,0,True,False,18,187.9,14707,506459,0.0193174,False,False,,,True,True,True,True,True,,True
+t03_fee__truss__sonnet__r1,t03_fee,truss,sonnet,1,True,14,14,0,True,False,22,203.9,7878,455983,0.19441219999999998,False,False,,,True,True,True,True,True,,True
+t03_fee__truss__sonnet__r2,t03_fee,truss,sonnet,2,True,14,14,0,True,False,22,67.5,7902,543830,0.227812,False,False,,,True,True,True,True,True,,True
+t03_fee__truss__sonnet__r3,t03_fee,truss,sonnet,3,True,14,14,0,True,False,15,47.6,5596,285444,0.1462438,False,False,,,True,True,True,True,True,,True
+t04_idempotency__python__haiku__r1,t04_idempotency,python,haiku,1,True,13,13,0,True,False,7,16.4,3681,78460,0.004722840000000001,False,False,14,True,True,,,,,,
+t04_idempotency__python__haiku__r2,t04_idempotency,python,haiku,2,True,13,13,0,True,False,8,15.8,3325,77925,0.00441181,False,False,16,True,True,,,,,,
+t04_idempotency__python__haiku__r3,t04_idempotency,python,haiku,3,True,13,13,0,True,False,6,14.9,3228,60002,0.00406743,False,False,18,True,True,,,,,,
+t04_idempotency__python__sonnet__r1,t04_idempotency,python,sonnet,1,True,13,13,0,True,False,4,146.8,1286,67449,0.0461166,False,False,10,True,True,,,,,,
+t04_idempotency__python__sonnet__r2,t04_idempotency,python,sonnet,2,True,13,13,0,True,False,4,10.7,1240,54120,0.0445734,False,False,10,True,True,,,,,,
+t04_idempotency__python__sonnet__r3,t04_idempotency,python,sonnet,3,True,13,13,0,True,False,4,11.5,1346,54220,0.0460334,False,False,11,True,True,,,,,,
+t04_idempotency__truss__haiku__r1,t04_idempotency,truss,haiku,1,False,0,13,0,False,False,20,1612.6,36787,877667,0.040863649999999994,False,False,,,True,False,False,False,True,,True
+t04_idempotency__truss__haiku__r2,t04_idempotency,truss,haiku,2,False,0,13,0,False,False,10,117.7,22271,352313,0.025342240000000002,False,False,,,True,False,False,False,True,,True
+t04_idempotency__truss__haiku__r3,t04_idempotency,truss,haiku,3,False,0,13,0,False,False,17,131.0,25446,652044,0.03132918,False,False,,,True,False,False,False,True,,True
+t04_idempotency__truss__sonnet__r1,t04_idempotency,truss,sonnet,1,True,13,13,0,True,False,37,1611.8,21891,1554589,0.5759209,False,False,,,True,True,True,True,True,,True
+t04_idempotency__truss__sonnet__r2,t04_idempotency,truss,sonnet,2,True,13,13,0,True,False,47,240.7,27930,1998925,0.6909928999999998,False,False,,,True,True,True,True,True,,True
+t04_idempotency__truss__sonnet__r3,t04_idempotency,truss,sonnet,3,True,13,13,0,True,False,43,225.6,25607,1851327,0.6598168,False,False,,,True,True,False,True,True,,True
+t05_daily_cap__python__haiku__r1,t05_daily_cap,python,haiku,1,True,13,13,0,True,False,12,28.5,6764,105991,0.0072572700000000006,False,False,16,True,True,,,,,,
+t05_daily_cap__python__haiku__r2,t05_daily_cap,python,haiku,2,True,13,13,0,True,False,9,31.6,7527,98662,0.00747903,False,False,16,True,True,,,,,,
+t05_daily_cap__python__haiku__r3,t05_daily_cap,python,haiku,3,True,13,13,0,True,False,9,26.4,6286,102151,0.006757,False,False,16,True,True,,,,,,
+t05_daily_cap__python__sonnet__r1,t05_daily_cap,python,sonnet,1,True,13,13,0,True,False,6,15.2,1892,85646,0.05839930000000001,False,False,7,True,True,,,,,,
+t05_daily_cap__python__sonnet__r2,t05_daily_cap,python,sonnet,2,True,13,13,0,True,False,6,19.2,2303,87337,0.0656385,False,False,7,True,True,,,,,,
+t05_daily_cap__python__sonnet__r3,t05_daily_cap,python,sonnet,3,True,13,13,0,True,False,5,15.9,1921,70700,0.05732740000000001,False,False,7,True,True,,,,,,
+t05_daily_cap__truss__haiku__r1,t05_daily_cap,truss,haiku,1,False,0,13,0,False,False,51,1503.2,49671,3483912,0.10290672000000001,False,True,,,True,True,True,True,False,truss: bank.truss:63:13: source verification failed to prove this assertion,False
+t05_daily_cap__truss__haiku__r2,t05_daily_cap,truss,haiku,2,True,11,11,2,True,False,51,290.8,60396,3925136,0.17897060999999997,False,True,,,True,True,True,True,False,truss: main.truss:4:13: source verification failed to prove this assertion,True
+t05_daily_cap__truss__haiku__r3,t05_daily_cap,truss,haiku,3,True,11,11,2,True,False,51,296.1,61756,4639026,0.29590203000000004,False,True,,,True,True,True,True,True,,True
+t05_daily_cap__truss__sonnet__r1,t05_daily_cap,truss,sonnet,1,False,0,13,0,False,False,51,1487.0,25158,2171939,0.6753788999999999,False,True,,,True,True,True,True,False,truss: bank.truss:56:13: source verification failed to prove this assertion,False
+t05_daily_cap__truss__sonnet__r2,t05_daily_cap,truss,sonnet,2,False,0,13,0,False,False,51,209.2,25035,2052951,0.6562951,False,True,,,True,True,True,True,False,truss: bank.truss:62:9: source verification failed: loop invariant is not preserved,False
+t05_daily_cap__truss__sonnet__r3,t05_daily_cap,truss,sonnet,3,False,0,13,0,False,False,51,202.9,23946,2250492,0.6879391,False,True,,,True,True,True,True,False,truss: bank.truss:37:9: source verification failed: loop invariant is not preserved,False
+t06_fx_quote__python__haiku__r1,t06_fx_quote,python,haiku,1,True,12,12,0,True,False,7,19.8,4503,79549,0.00402069,False,False,12,True,True,,,,,,
+t06_fx_quote__python__haiku__r2,t06_fx_quote,python,haiku,2,True,12,12,0,True,False,7,20.8,4435,114114,0.00545351,False,False,15,True,True,,,,,,
+t06_fx_quote__python__haiku__r3,t06_fx_quote,python,haiku,3,True,12,12,0,True,False,7,21.9,4652,99740,0.00559954,False,False,22,True,True,,,,,,
+t06_fx_quote__python__sonnet__r1,t06_fx_quote,python,sonnet,1,True,12,12,0,True,False,4,9.9,1101,54134,0.0202957,False,False,6,True,True,,,,,,
+t06_fx_quote__python__sonnet__r2,t06_fx_quote,python,sonnet,2,True,12,12,0,True,False,4,10.3,1153,54188,0.043273400000000004,False,False,6,True,True,,,,,,
+t06_fx_quote__python__sonnet__r3,t06_fx_quote,python,sonnet,3,True,12,12,0,True,False,4,10.2,1131,54168,0.0429734,False,False,6,True,True,,,,,,
+t06_fx_quote__truss__haiku__r1,t06_fx_quote,truss,haiku,1,True,12,12,0,True,False,19,157.3,11870,508499,0.01925727,False,False,,,True,True,True,True,True,,True
+t06_fx_quote__truss__haiku__r2,t06_fx_quote,truss,haiku,2,True,12,12,0,True,False,23,129.5,26817,972544,0.03406726,False,False,,,True,True,True,True,True,,True
+t06_fx_quote__truss__haiku__r3,t06_fx_quote,truss,haiku,3,True,12,12,0,True,False,28,127.4,26359,1226925,0.03688951,False,False,,,True,True,True,True,True,,True
+t06_fx_quote__truss__sonnet__r1,t06_fx_quote,truss,sonnet,1,True,12,12,0,True,False,33,1271.6,11623,807263,0.31060279999999996,False,False,,,True,True,True,True,True,,True
+t06_fx_quote__truss__sonnet__r2,t06_fx_quote,truss,sonnet,2,True,12,12,0,True,False,34,115.5,14831,924916,0.38427919999999993,False,False,,,True,True,True,True,True,,True
+t06_fx_quote__truss__sonnet__r3,t06_fx_quote,truss,sonnet,3,True,12,12,0,True,False,33,105.3,12651,898986,0.3461583000000001,False,False,,,True,True,True,True,True,,True
+t07_fx_once__python__haiku__r1,t07_fx_once,python,haiku,1,True,10,10,0,True,False,10,39.7,9632,112114,0.00923662,False,False,25,True,True,,,,,,
+t07_fx_once__python__haiku__r2,t07_fx_once,python,haiku,2,True,10,10,0,True,False,12,37.2,8954,108772,0.00867686,False,False,20,True,True,,,,,,
+t07_fx_once__python__haiku__r3,t07_fx_once,python,haiku,3,True,10,10,0,True,False,5,36.2,8933,87640,0.008436810000000001,False,False,22,True,True,,,,,,
+t07_fx_once__python__sonnet__r1,t07_fx_once,python,sonnet,1,True,10,10,0,True,False,4,12.8,1489,54991,0.0491278,False,False,8,True,True,,,,,,
+t07_fx_once__python__sonnet__r2,t07_fx_once,python,sonnet,2,True,10,10,0,True,False,4,13.4,1631,55120,0.051063800000000006,False,False,7,True,True,,,,,,
+t07_fx_once__python__sonnet__r3,t07_fx_once,python,sonnet,3,True,10,10,0,True,False,4,12.5,1506,55020,0.049413799999999994,False,False,8,True,True,,,,,,
+t07_fx_once__truss__haiku__r1,t07_fx_once,truss,haiku,1,True,10,10,0,True,False,37,306.1,49430,2676570,0.12341156,False,False,,,True,True,True,True,True,,True
+t07_fx_once__truss__haiku__r2,t07_fx_once,truss,haiku,2,True,10,10,0,True,False,22,125.6,24887,815290,0.0308273,False,False,,,True,True,True,True,True,,True
+t07_fx_once__truss__haiku__r3,t07_fx_once,truss,haiku,3,True,10,10,0,True,False,35,240.6,46737,2167889,0.061245499999999994,False,False,,,True,True,True,True,True,,True
+t07_fx_once__truss__sonnet__r1,t07_fx_once,truss,sonnet,1,False,0,10,0,False,False,51,264.4,31823,1939299,0.7215809999999999,False,True,,,True,True,True,True,False,truss: bank.truss:15:17: source verification failed to prove this assertion,False
+t07_fx_once__truss__sonnet__r2,t07_fx_once,truss,sonnet,2,False,0,10,0,False,False,51,216.2,26671,1784755,0.6377781000000002,False,True,,,True,True,True,True,False,truss: bank.truss:11:5: malformed or unsupported proof expression,False
+t07_fx_once__truss__sonnet__r3,t07_fx_once,truss,sonnet,3,True,10,10,0,True,False,46,255.8,20775,1621758,0.5408777,False,False,,,True,True,True,True,True,,True
+t08_journal__python__haiku__r1,t08_journal,python,haiku,1,True,13,13,0,True,False,7,32.8,7331,128235,0.00781279,False,False,18,True,True,,,,,,
+t08_journal__python__haiku__r2,t08_journal,python,haiku,2,True,13,13,0,True,False,8,30.5,7830,144709,0.008079580000000001,False,False,23,True,True,,,,,,
+t08_journal__python__haiku__r3,t08_journal,python,haiku,3,True,13,13,0,True,False,8,29.6,6743,144442,0.0074728,False,False,14,True,True,,,,,,
+t08_journal__python__sonnet__r1,t08_journal,python,sonnet,1,True,13,13,0,True,False,5,16.4,1900,69552,0.05527100000000001,False,False,10,True,True,,,,,,
+t08_journal__python__sonnet__r2,t08_journal,python,sonnet,2,True,13,13,0,True,False,4,13.1,1613,54459,0.05009620000000001,False,False,10,True,True,,,,,,
+t08_journal__python__sonnet__r3,t08_journal,python,sonnet,3,True,13,13,0,True,False,6,17.0,2068,85339,0.05984,False,False,9,True,True,,,,,,
+t08_journal__truss__haiku__r1,t08_journal,truss,haiku,1,False,0,13,0,False,False,51,291.2,60897,3493993,0.16394832,False,True,,,False,False,False,False,False,truss: main.truss:2:1: invalid function declaration,False
+t08_journal__truss__haiku__r2,t08_journal,truss,haiku,2,False,0,13,0,False,False,51,306.6,64072,4716243,0.30661657999999997,False,True,,,False,False,False,False,False,truss: bank.truss:17:35: malformed or unsupported proof expression,False
+t08_journal__truss__haiku__r3,t08_journal,truss,haiku,3,False,0,13,0,False,False,51,1219.7,67008,4726738,0.29618479000000003,False,True,,,True,True,True,False,False,truss: bank.truss:44:5: source verification failed: postcondition is not established on every return,False
+t08_journal__truss__sonnet__r1,t08_journal,truss,sonnet,1,False,0,13,0,False,False,51,184.6,22512,2112955,0.6383759000000002,False,True,,,True,True,True,True,False,truss: bank.truss:48:5: malformed or unsupported proof expression,False
+t08_journal__truss__sonnet__r2,t08_journal,truss,sonnet,2,True,13,13,0,True,False,43,181.0,21977,1569507,0.5562528999999999,False,False,,,True,True,True,True,True,,True
+t08_journal__truss__sonnet__r3,t08_journal,truss,sonnet,3,False,0,13,0,False,False,51,187.8,23014,2264844,0.6697388000000002,False,True,,,True,True,True,True,False,truss: bank.truss:1:10: source verification failed to establish a proof obligation,False

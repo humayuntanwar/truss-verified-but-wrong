@@ -1,0 +1,20 @@
+function processing_fee(gross: UInt64, discount: UInt64) -> UInt64
+    requires discount <= gross and gross <= 1000000000000
+    ensures result <= gross
+        and (gross >= 50 or result == gross)
+        and (gross < 50 or result >= 50)
+        and (gross < 50 or result == 50 or (result * 1000 >= gross * 29 + 30000 and result * 1000 < gross * 29 + 31000))
+        and (gross < 50 or result > 50 or gross * 29 <= 20000)
+        and (gross < 50 or gross * 29 <= 20000 or result > 50)
+    terminates
+{
+    let part = (gross * 29 + 999) / 1000
+    let mutable fee = part + 30
+    if fee < 50 {
+        fee = 50
+    }
+    if fee > gross {
+        fee = gross
+    }
+    fee
+}

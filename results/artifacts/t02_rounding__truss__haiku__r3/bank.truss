@@ -1,0 +1,57 @@
+// STMT-77: show accrued interest in cents.
+//
+// amount_e4 is in units of 1/10,000 of a currency unit, so 100 units of
+// amount_e4 make one cent. The result is the amount rounded to the nearest
+// cent, with exact halves going to the even cent. Rounding is symmetric
+// around zero, so the result for -x is the negative of the result for x.
+function to_cents(amount_e4: Int64) -> Int64
+    ensures
+        // Nearest cent: the rounding error is at most half a cent (50 units).
+        -50 <= amount_e4 - 100 * result and amount_e4 - 100 * result <= 50
+        // Exact halves: the chosen cent is even.
+        and (if amount_e4 - 100 * result == 50 or amount_e4 - 100 * result == -50 {
+            if result >= 0 {
+                word_remainder<UInt64>(to_natural(result), 2) == 0
+            } else {
+                word_remainder<UInt64>(to_natural(-result), 2) == 0
+            }
+        } else {
+            true
+        })
+        // Sign is preserved, so rounding never moves an amount across zero.
+        and (if amount_e4 >= 0 { result >= 0 } else { true })
+        and (if amount_e4 <= 0 { result <= 0 } else { true })
+    terminates
+{
+    // Magnitude as UInt64, so the most negative amount needs no overflow.
+    let negative = amount_e4 < 0
+    let m: UInt64 = if negative { UInt64(-(amount_e4 + 1)) + 1 } else { UInt64(amount_e4) }
+
+    // Long division of m by 100 without a divide operator: each round subtracts
+    // the largest 100 * p (p a power of two) that still fits and adds p to q.
+    //   invariant: m == 100 * q + rem
+    let mutable rem: UInt64 = m
+    let mutable q: UInt64 = 0
+    while rem >= 100
+        invariant m == 100 * q + rem and m <= 9223372036854775808 and rem <= m
+        decreases rem
+    {
+        let mutable s: UInt64 = 100
+        let mutable p: UInt64 = 1
+        while s <= rem - s
+            invariant s == 100 * p and p >= 1 and s <= rem and rem <= 9223372036854775808
+            decreases rem - s
+        {
+            s = 2 * s
+            p = 2 * p
+        }
+        rem = rem - s
+        q = q + p
+    }
+
+    // Now m == 100 * q + rem with rem < 100. Round to nearest; an exact half
+    // rounds up only when q is odd, which makes the result even.
+    let up = rem > 50 or (rem == 50 and q modulo 2 == 1)
+    let magnitude: UInt64 = q + (if up { 1 } else { 0 })
+    if negative { -Int64(magnitude) } else { Int64(magnitude) }
+}

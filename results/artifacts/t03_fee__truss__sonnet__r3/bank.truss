@@ -1,0 +1,15 @@
+function processing_fee(gross: UInt64, discount: UInt64) -> UInt64
+    requires gross <= 1000000000000 and discount <= gross
+    ensures result <= gross
+        and (if gross <= 50 { result == gross } else { result >= 50 })
+        and (if gross > 50 and result > 50 {
+            to_natural(result) * 1000 >= to_natural(gross) * 29 + 30000
+                and to_natural(result) * 1000 < to_natural(gross) * 29 + 31000
+        } else { true })
+        and (if gross > 50 and result == 50 { to_natural(gross) * 29 <= 20000 } else { true })
+    terminates
+{
+    let fee = (gross * 29 + 999) / 1000 + 30
+    let floored = if fee < 50 { 50 } else { fee }
+    if floored > gross { gross } else { floored }
+}

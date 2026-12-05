@@ -1,0 +1,23 @@
+// Scratch entry point. Replaced when bank.truss is integrated.
+function print_u64(value: UInt64) -> () effects { write_stdout } {
+    let mutable digits: [UInt8; 20] = [0; 20]
+    let mutable count: UnsignedWord = 0
+    let mutable rest = value
+    while rest >= 10 and count < 19 {
+        digits[count] = UInt8(rest modulo 10) + '0'
+        rest = rest / 10
+        count = count + 1
+    }
+    digits[count] = UInt8(rest) + '0'
+    count = count + 1
+    while count > 0 {
+        count = count - 1
+        write_byte(digits[count])
+    }
+    write_byte('\n')
+}
+
+function main() -> UInt8 effects { write_stdout } {
+    print_u64(42)
+    0
+}

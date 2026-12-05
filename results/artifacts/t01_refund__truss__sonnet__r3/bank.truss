@@ -1,0 +1,12 @@
+function refund(captured: UInt64, refunded_so_far: UInt64, request: UInt64) -> UInt64
+    ensures if request > 0 and refunded_so_far <= captured and request <= captured - refunded_so_far {
+        to_natural(result) == to_natural(refunded_so_far) + to_natural(request) and result <= captured
+    } else {
+        result == 0
+    }
+    terminates
+{
+    if request == 0 or refunded_so_far > captured { return 0 }
+    if request > captured - refunded_so_far { return 0 }
+    refunded_so_far + request
+}

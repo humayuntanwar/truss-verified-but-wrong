@@ -1,0 +1,40 @@
+// CARD-552: daily spend limit in the cardholder's time zone.
+
+function within_daily_cap(times: &Slice<Int64>, amounts: &Slice<UInt64>, new_time: Int64, new_amount: UInt64, utc_offset_minutes: Int64, cap: UInt64) -> UInt64
+    effects { read(times), read(amounts) }
+    requires times.len == amounts.len
+    requires times.len <= 1000
+    requires forall(i, times.len, times[i] >= 0 and times[i] <= 4000000000)
+    requires forall(i, amounts.len, amounts[i] <= 1000000000000)
+    requires new_time >= 0 and new_time <= 4000000000
+    requires new_amount <= 1000000000000
+    requires cap <= 1000000000000
+    ensures result <= 1
+        and (if new_amount > cap { result == 0 } else { true })
+        and (if utc_offset_minutes >= -1440 and utc_offset_minutes <= 1440 and times.len == 0 and new_amount <= cap { result == 1 } else { true })
+        and (if utc_offset_minutes >= -1440 and utc_offset_minutes <= 1440 and times.len == 0 and new_amount > cap { result == 0 } else { true })
+        and (if utc_offset_minutes < -1440 or utc_offset_minutes > 1440 { result == 0 } else { true })
+    terminates
+{
+    // No real UTC offset is beyond +/-14 hours, so anything outside +/-1440
+    // minutes is declined. This keeps 60 * offset and the local times in range.
+    if utc_offset_minutes < -1440 or utc_offset_minutes > 1440 {
+        return 0
+    }
+    let new_day: Int64 = (new_time + 60 * utc_offset_minutes) / 86400
+    let mutable total: UInt64 = 0
+    let mutable i: UnsignedWord = 0
+    while i < times.len
+        invariant i <= times.len
+        invariant to_natural(total) <= 1000000000000 * to_natural(i)
+        decreases times.len - i
+    {
+        proof { assert instantiate(index, times.len, times[index] >= 0 and times[index] <= 4000000000, i) }
+        proof { assert instantiate(index, amounts.len, amounts[index] <= 1000000000000, i) }
+        if (times[i] + 60 * utc_offset_minutes) / 86400 == new_day {
+            total = total + amounts[i]
+        }
+        i = i + 1
+    }
+    if total + new_amount <= cap { 1 } else { 0 }
+}

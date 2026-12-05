@@ -1,0 +1,23 @@
+function sum_probe(accounts: &Slice<UInt64>, amounts: &Slice<Int64>) -> UInt64
+    effects { read(accounts), read(amounts) }
+    requires accounts.len <= 1000
+    terminates
+{
+    let n = accounts.len
+    if amounts.len != n { return 0 }
+    let mutable high: Int64 = 0
+    let mutable low: Int64 = 0
+    let mutable i: UnsignedWord = 0
+    while i < n
+        invariant i <= n
+        invariant high >= -2147483648 * to_natural(i) and high <= 2147483647 * to_natural(i)
+        invariant low >= 0 and low <= 4294967295 * to_natural(i)
+        decreases n - i
+    {
+        proof { assert amounts[i] / 4294967296 >= -2147483648 and amounts[i] / 4294967296 <= 2147483647 }
+        high = high + amounts[i] / 4294967296
+        low = low + amounts[i] modulo 4294967296
+        i = i + 1
+    }
+    1
+}

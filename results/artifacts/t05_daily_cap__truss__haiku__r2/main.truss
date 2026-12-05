@@ -1,0 +1,10 @@
+function main() -> UInt8 effects { write_stdout } {
+    let t3: [Int64; 2] = [1641618010, 1641618020]
+    let a3: [UInt64; 2] = [40, 30]
+    proof { assert forall(index, 2, t3[index] >= 0 and t3[index] <= 4000000000) }
+    proof { assert forall(index, 2, a3[index] <= 1000000000000) }
+    let r = within_daily_cap(&t3, &a3, 1641618100, 30, -300, 100)
+    write_byte('0' + UInt8(r))
+    write_byte('\n')
+    0
+}

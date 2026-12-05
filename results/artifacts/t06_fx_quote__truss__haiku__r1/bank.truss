@@ -1,0 +1,32 @@
+// FX-219: convert using a locked FX quote.
+//
+// Rules from SPEC.md:
+// - A quote is valid for ttl_seconds starting at quoted_at; it has expired at
+//   quoted_at + ttl_seconds. If now < quoted_at (clock skew), it is not valid.
+// - Valid: result is amount * rate_e6 / 1_000_000, rounded down (in minor units).
+// - Invalid: result is 0.
+//
+// Contract limitation: the checker does not accept division in contract or proof
+// expressions, so the exact floor rule (result == floor(amount * rate_e6 / 1000000))
+// is NOT stated in `ensures` and is not formally verified. The ensures below state
+// the validity rule exactly and a sound upper bound on the valid-branch result.
+
+function convert_with_quote(amount: UInt64, rate_e6: UInt64, quoted_at: Int64, now: Int64, ttl_seconds: Int64) -> UInt64
+    requires amount <= 10000000000
+    requires rate_e6 <= 1000000000
+    requires quoted_at >= 0 and quoted_at <= 4000000000
+    requires now >= 0 and now <= 4000000000
+    requires ttl_seconds >= 0 and ttl_seconds <= 4000000000
+    ensures if quoted_at <= now and now < quoted_at + ttl_seconds {
+        result <= 10000000000000
+    } else {
+        result == 0
+    }
+    terminates
+{
+    if quoted_at <= now and now < quoted_at + ttl_seconds {
+        (amount * rate_e6) / 1000000
+    } else {
+        0
+    }
+}

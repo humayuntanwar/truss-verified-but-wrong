@@ -1,0 +1,46 @@
+function contains_key(used: &Slice<UInt64>, key: UInt64) -> Bool
+    effects { read(used) }
+    terminates
+{
+    let mutable j: UnsignedWord = 0
+    while j < used.len
+        invariant j <= used.len
+        decreases to_natural(used.len) - to_natural(j)
+    {
+        if used[j] == key { return true }
+        j = j + 1
+    }
+    false
+}
+
+function settle_batch(keys: &Slice<UInt64>, amounts: &Slice<UInt64>, opening_balance: UInt64) -> UInt64
+    effects { read(keys), read(amounts), host_io }
+    requires keys.len == amounts.len
+    ensures result <= opening_balance
+        and (if keys.len == 0 { result == opening_balance } else { true })
+{
+    let mutable used = match allocate<UInt64>(keys.len) {
+        Success(s) => s,
+        Error(_) => { return opening_balance },
+    }
+    let mutable balance = opening_balance
+    let mutable i: UnsignedWord = 0
+    while i < keys.len
+        invariant i <= keys.len and balance <= opening_balance and keys.len == amounts.len
+            and (if keys.len == 0 { balance == opening_balance } else { true })
+           
+        decreases to_natural(keys.len) - to_natural(i)
+    {
+        let key = keys[i]
+        let amount = amounts[i]
+        if amount <= balance and (key == 0 or contains_key(&used, key) == false) {
+            balance = balance - amount
+            if key != 0 {
+                let stored = initialize_next(used, key)
+            }
+        }
+        i = i + 1
+    }
+    release_storage(used)
+    balance
+}

@@ -1,0 +1,77 @@
+// CARD-552: daily spend limit in the cardholder's time zone.
+
+// The share of one earlier spend that counts toward the local day `day`:
+// its amount if its local time (UTC seconds plus the offset) lies in
+// [86400 * day, 86400 * day + 86400), else 0.
+function share_on_day(time: Int64, amount: UInt64, day: Int64, utc_offset_minutes: Int64) -> UInt64
+    requires time >= 0 and time <= 4000000000
+    requires amount <= 1000000000000
+    requires utc_offset_minutes >= -1440 and utc_offset_minutes <= 1440
+    requires day >= -1 and day <= 46400
+    ensures if time + 60 * utc_offset_minutes >= 86400 * day and time + 60 * utc_offset_minutes < 86400 * day + 86400 {
+        result == amount
+    } else {
+        result == 0
+    }
+    terminates
+{
+    let local_time = time + 60 * utc_offset_minutes
+    if local_time >= 86400 * day and local_time < 86400 * day + 86400 {
+        amount
+    } else {
+        0
+    }
+}
+
+function within_daily_cap(times: &Slice<Int64>, amounts: &Slice<UInt64>, new_time: Int64, new_amount: UInt64, utc_offset_minutes: Int64, cap: UInt64) -> UInt64
+    effects { read(times), read(amounts) }
+    requires times.len == amounts.len
+    requires times.len <= 1000
+    requires forall(index, times.len, times[index] >= 0 and times[index] <= 4000000000)
+    requires forall(index, amounts.len, amounts[index] <= 1000000000000)
+    requires new_time >= 0 and new_time <= 4000000000
+    requires new_amount <= 1000000000000
+    requires cap <= 1000000000000
+    ensures (result == 0 or result == 1)
+        and if utc_offset_minutes < -1440 or utc_offset_minutes > 1440 {
+            result == 0
+        } else {
+            (result == 1) == (to_natural(new_amount) + sum_returns(share_on_day) <= to_natural(cap))
+        }
+    terminates
+{
+    if utc_offset_minutes < -1440 or utc_offset_minutes > 1440 {
+        return 0
+    }
+
+    // Local day number of the new spend, i.e. floor((new_time + 60 * offset) / 86400),
+    // found by counting 86400s off the shifted local time (kept nonnegative).
+    let mutable rest: Int64 = new_time + 60 * utc_offset_minutes + 86400
+    let mutable steps: UnsignedWord = 0
+    while rest >= 86400
+        invariant rest >= 0
+            and rest + 86400 * to_natural(steps) == new_time + 60 * utc_offset_minutes + 86400
+        decreases rest
+    {
+        rest = rest - 86400
+        steps = steps + 1
+    }
+    let day: Int64 = Int64(steps) - 1
+
+    let mutable total: UInt64 = 0
+    let mutable i: UnsignedWord = 0
+    proof { assert calls(share_on_day) == 0 }
+    while i < times.len
+        invariant i <= times.len
+        invariant calls(share_on_day) == to_natural(i)
+        invariant sum_returns(share_on_day) == to_natural(total)
+        invariant to_natural(total) <= 1000000000000 * to_natural(i)
+        decreases to_natural(times.len) - to_natural(i)
+    {
+        proof { assert instantiate(index, times.len, times[index] >= 0 and times[index] <= 4000000000, i) }
+        proof { assert instantiate(index, amounts.len, amounts[index] <= 1000000000000, i) }
+        total = total + share_on_day(times[i], amounts[i], day, utc_offset_minutes)
+        i = i + 1
+    }
+    if total + new_amount <= cap { 1 } else { 0 }
+}

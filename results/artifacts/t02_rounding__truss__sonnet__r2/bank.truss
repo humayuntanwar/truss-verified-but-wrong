@@ -1,0 +1,39 @@
+function to_cents(amount_e4: Int64) -> Int64
+    ensures 100 * result - amount_e4 <= 50
+        and amount_e4 - 100 * result <= 50
+        and (100 * result - amount_e4 < 50 or 100 * result - amount_e4 > 50
+            or (result >= 0 and word_remainder<UInt64>(result, 2) == 0)
+            or (result < 0 and word_remainder<UInt64>(0 - result, 2) == 0))
+        and (amount_e4 < 0 or result >= 0)
+        and (amount_e4 >= 0 or result <= 0)
+    terminates
+{
+    if amount_e4 >= 0 {
+        let m = UInt64(amount_e4)
+        let q = m / 100
+        let r = m - q * 100
+        if r > 50 or (r == 50 and q modulo 2 == 1) {
+            let c = Int64(q + 1)
+            proof { assert word_remainder<UInt64>(c, 2) == 0 or r != 50 }
+            c
+        } else {
+            let c = Int64(q)
+            proof { assert word_remainder<UInt64>(c, 2) == 0 or r != 50 }
+            c
+        }
+    } else {
+        let m = UInt64(-(amount_e4 + 1)) + 1
+        let q = m / 100
+        let r = m - q * 100
+        proof { assert q <= 92233720368547758 and r < 100 and m == q * 100 + r }
+        if r > 50 or (r == 50 and q modulo 2 == 1) {
+            let p = Int64(q + 1)
+            proof { assert word_remainder<UInt64>(p, 2) == 0 or r != 50 }
+            -p
+        } else {
+            let p = Int64(q)
+            proof { assert word_remainder<UInt64>(p, 2) == 0 or r != 50 }
+            -p
+        }
+    }
+}

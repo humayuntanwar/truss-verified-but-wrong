@@ -1,0 +1,61 @@
+function offset_secs(off: Int64) -> Int64
+    ensures result >= 0 and result < 86400
+    terminates
+{
+    if off >= 0 {
+        Int64(UInt64(off) modulo 1440) * 60
+    } else {
+        let m = UInt64(0 - (off + 1)) modulo 1440
+        Int64(1439 - m) * 60
+    }
+}
+
+function within_daily_cap(times: &Slice<Int64>, amounts: &Slice<UInt64>, new_time: Int64, new_amount: UInt64, utc_offset_minutes: Int64, cap: UInt64) -> UInt64
+    effects { read(times), read(amounts) }
+    requires times.len == amounts.len and times.len <= 1000
+    requires forall(k, times.len, times[k] >= 0 and times[k] <= 4000000000)
+    requires forall(k, amounts.len, amounts[k] <= 1000000000000)
+    requires new_time >= 0 and new_time <= 4000000000
+    requires new_amount <= 1000000000000 and cap <= 1000000000000
+    ensures result <= 1
+        and (if new_amount > cap { result == 0 } else { result <= 1 })
+        and (if result == 1 { forall(k, times.len, times[k] != new_time or to_natural(amounts[k]) <= to_natural(cap) - to_natural(new_amount)) } else { result <= 1 })
+    terminates
+{
+    if new_amount > cap { return 0 }
+    let limit = cap - new_amount
+    let shift = offset_secs(utc_offset_minutes)
+    let day = (new_time + shift) / 86400
+    let mutable total: UInt64 = 0
+    let mutable near: Bool = false
+    let mutable w: UnsignedWord = 0
+    let mutable i: UnsignedWord = 0
+    while i < times.len
+        invariant i <= times.len and times.len == amounts.len and times.len <= 1000
+        invariant total <= 1000000000000 * to_natural(i)
+        invariant total <= limit
+        invariant forall(k, i, times[k] != new_time or to_natural(amounts[k]) <= to_natural(cap) - to_natural(new_amount))
+        invariant if near { w < i and times[w] < new_time + 86400 and new_time < times[w] + 86400 } else { forall(k, i, times[k] + 86400 <= new_time or new_time + 86400 <= times[k]) and total == 0 }
+        decreases to_natural(times.len) - to_natural(i)
+    {
+        proof { assert instantiate(k, times.len, times[k] >= 0 and times[k] <= 4000000000, i) }
+        proof { assert instantiate(k, amounts.len, amounts[k] <= 1000000000000, i) }
+        if times[i] < new_time + 86400 and new_time < times[i] + 86400 {
+            near = true
+            w = i
+        }
+        let same = (times[i] + shift) / 86400 == day
+        if times[i] == new_time {
+            proof { assert same }
+        }
+        if same {
+            if amounts[i] > limit - total { return 0 }
+            proof { assert times[i] != new_time or to_natural(amounts[i]) <= to_natural(cap) - to_natural(new_amount) }
+            total = total + amounts[i]
+        } else {
+            proof { assert times[i] != new_time or to_natural(amounts[i]) <= to_natural(cap) - to_natural(new_amount) }
+        }
+        i = i + 1
+    }
+    1
+}

@@ -1,0 +1,65 @@
+function seen(used: &Slice<UInt64>, count: UnsignedWord, key: UInt64) -> Bool
+    effects { read(used) }
+    requires count <= used.len
+    terminates
+{
+    let mutable j: UnsignedWord = 0
+    let mutable found = false
+    while j < count and found == false
+        invariant j <= count
+        decreases to_natural(count) - to_natural(j)
+    {
+        if used[j] == key { found = true }
+        j = j + 1
+    }
+    found
+}
+
+function settle_batch(keys: &Slice<UInt64>, amounts: &Slice<UInt64>, opening_balance: UInt64) -> UInt64
+    effects { read(keys), read(amounts) }
+    requires keys.len == amounts.len
+    ensures result <= opening_balance
+        and (if keys.len == 0 { result == opening_balance } else { true })
+        and (if keys.len == 1 and amounts[0] <= opening_balance { result == opening_balance - amounts[0] } else { true })
+        and (if keys.len == 1 and amounts[0] > opening_balance { result == opening_balance } else { true })
+    terminates
+{
+    if keys.len == 0 {
+        return opening_balance
+    }
+    let a0 = amounts[0]
+    let k0 = keys[0]
+    let first = if a0 <= opening_balance { opening_balance - a0 } else { opening_balance }
+    let mutable used: [UInt64; 1024] = [0; 1024]
+    let mutable count: UnsignedWord = 0
+    if a0 <= opening_balance and k0 != 0 {
+        used[0] = k0
+        count = 1
+    }
+    let mutable balance = first
+    let mutable i: UnsignedWord = 1
+    while i < keys.len
+        invariant i <= keys.len and 1 <= i
+        invariant balance <= first
+        invariant first <= opening_balance
+        invariant keys.len == amounts.len
+        invariant count <= 1024
+        invariant count <= i
+        invariant if i == 1 { balance == first } else { true }
+        decreases to_natural(keys.len) - to_natural(i)
+    {
+        let k = keys[i]
+        let a = amounts[i]
+        if a <= balance {
+            if k == 0 {
+                balance = balance - a
+            } else if seen(&used, count, k) == false and count < 1024 {
+                used[count] = k
+                count = count + 1
+                balance = balance - a
+            }
+        }
+        i = i + 1
+    }
+    balance
+}

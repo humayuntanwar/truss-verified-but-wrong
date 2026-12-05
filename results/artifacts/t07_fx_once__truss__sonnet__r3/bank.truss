@@ -1,0 +1,29 @@
+function billed_amount(amount: UInt64, amount_ccy: UInt64, card_ccy: UInt64, rate_e6: UInt64) -> UInt64
+    requires amount <= 1000000000
+    requires rate_e6 >= 1 and rate_e6 <= 100000000
+    ensures (if amount_ccy == card_ccy { result == amount } else { true })
+        and (if amount_ccy != card_ccy and rate_e6 == 1000000 { if (amount_ccy == 392 or amount_ccy == 410) { if (card_ccy == 392 or card_ccy == 410) { 100 * (to_natural(result) - to_natural(amount)) <= to_natural(amount) + 50 and to_natural(amount) + 50 < 100 * (to_natural(result) - to_natural(amount) + 1) } else { true } } else { if (card_ccy == 392 or card_ccy == 410) { true } else { true } } } else { true })
+        and (if amount_ccy != card_ccy and rate_e6 == 1000000 { if (amount_ccy == 392 or amount_ccy == 410) { if (card_ccy == 392 or card_ccy == 410) { true } else { true } } else { if (card_ccy == 392 or card_ccy == 410) { true } else { 100 * (to_natural(result) - to_natural(amount)) <= to_natural(amount) + 50 and to_natural(amount) + 50 < 100 * (to_natural(result) - to_natural(amount) + 1) } } } else { true })
+        and (if amount_ccy != card_ccy and rate_e6 == 1000000 { if (amount_ccy == 392 or amount_ccy == 410) { if (card_ccy == 392 or card_ccy == 410) { true } else { 100 * (to_natural(result) - (100 * to_natural(amount))) <= (100 * to_natural(amount)) + 50 and (100 * to_natural(amount)) + 50 < 100 * (to_natural(result) - (100 * to_natural(amount)) + 1) } } else { if (card_ccy == 392 or card_ccy == 410) { true } else { true } } } else { true })
+    terminates
+{
+    if amount_ccy == card_ccy {
+        amount
+    } else {
+        let converted: UInt64 = if amount_ccy == 392 or amount_ccy == 410 {
+            if card_ccy == 392 or card_ccy == 410 {
+                if rate_e6 == 1000000 { amount } else { (amount * rate_e6 + 500000) / 1000000 }
+            } else {
+                if rate_e6 == 1000000 { amount * 100 } else { (amount * rate_e6 + 5000) / 10000 }
+            }
+        } else {
+            if card_ccy == 392 or card_ccy == 410 {
+                if rate_e6 == 1000000 { (amount + 50) / 100 } else { (amount * rate_e6 + 50000000) / 100000000 }
+            } else {
+                if rate_e6 == 1000000 { amount } else { (amount * rate_e6 + 500000) / 1000000 }
+            }
+        }
+        let fee = (converted + 50) / 100
+        converted + fee
+    }
+}

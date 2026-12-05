@@ -1,0 +1,94 @@
+function journal_is_valid(accounts: &Slice<UInt64>, amounts: &Slice<Int64>) -> UInt64
+    effects { read(accounts), read(amounts) }
+    requires accounts.len == amounts.len
+    requires amounts.len <= 1000
+    ensures result <= 1
+        and (if result == 0 { true } else {
+            amounts.len >= 2
+                and forall(i, amounts.len, amounts[i] != 0)
+                and forall(i, accounts.len, accounts[i] != 0)
+                and forall(i, amounts.len, forall(j, amounts.len,
+                    if amounts[i] > 0 and amounts[j] < 0 { accounts[i] != accounts[j] } else { true }))
+        })
+    terminates
+{
+    let n = amounts.len
+    if n < 2 { return 0 }
+    let mutable i: UnsignedWord = 0
+    while i < n
+        invariant i <= n and n == amounts.len and n == accounts.len
+        invariant forall(k, i, amounts[k] != 0)
+        invariant forall(k, i, accounts[k] != 0)
+        decreases n - i
+    {
+        if amounts[i] == 0 or accounts[i] == 0 { return 0 }
+        i = i + 1
+    }
+    let mutable a: UnsignedWord = 0
+    while a < n
+        invariant a <= n and n == amounts.len and n == accounts.len
+        invariant forall(k, n, amounts[k] != 0)
+        invariant forall(k, n, accounts[k] != 0)
+        invariant forall(x, a, forall(y, n,
+            if amounts[x] > 0 and amounts[y] < 0 { accounts[x] != accounts[y] } else { true }))
+        decreases n - a
+    {
+        let mutable b: UnsignedWord = 0
+        while b < n
+            invariant b <= n and a < n and n == amounts.len and n == accounts.len
+            invariant forall(k, n, amounts[k] != 0)
+            invariant forall(k, n, accounts[k] != 0)
+            invariant forall(x, a, forall(y, n,
+                if amounts[x] > 0 and amounts[y] < 0 { accounts[x] != accounts[y] } else { true }))
+            invariant forall(y, b,
+                if amounts[a] > 0 and amounts[y] < 0 { accounts[a] != accounts[y] } else { true })
+            decreases n - b
+        {
+            if amounts[a] > 0 and amounts[b] < 0 and accounts[a] == accounts[b] { return 0 }
+            proof {
+                assert prove_forall(y, b + 1, if amounts[a] > 0 and amounts[y] < 0 { accounts[a] != accounts[y] } else { true },
+                    if y < b { instantiate(q, b, if amounts[a] > 0 and amounts[q] < 0 { accounts[a] != accounts[q] } else { true }, y) } else { true })
+            }
+            b = b + 1
+        }
+        proof {
+            assert prove_forall(x, a + 1, forall(y, n, if amounts[x] > 0 and amounts[y] < 0 { accounts[x] != accounts[y] } else { true }),
+                if x < a { instantiate(p, a, forall(y, n, if amounts[p] > 0 and amounts[y] < 0 { accounts[p] != accounts[y] } else { true }), x) } else { true })
+        }
+        a = a + 1
+    }
+    // Exact balance check without wrapping: accumulate the magnitude of each
+    // debit and credit as a high and a low 32-bit part in UInt64 totals.
+    let mutable ph: UInt64 = 0
+    let mutable pl: UInt64 = 0
+    let mutable nh: UInt64 = 0
+    let mutable nl: UInt64 = 0
+    let mutable c: UInt64 = 0
+    let mutable s: UnsignedWord = 0
+    while s < n
+        invariant s <= n and n <= 1000 and n == amounts.len
+        invariant c == s
+        invariant ph <= 2147483648 * c
+        invariant pl <= 4294967295 * c
+        invariant nh <= 2147483648 * c
+        invariant nl <= 4294967295 * c
+        decreases n - s
+    {
+        let v = amounts[s]
+        if v >= 0 {
+            let m = UInt64(v)
+            ph = ph + m / 4294967296
+            pl = pl + m modulo 4294967296
+        } else {
+            let m = UInt64(0 - (v + 1)) + 1
+            nh = nh + m / 4294967296
+            nl = nl + m modulo 4294967296
+        }
+        c = c + 1
+        s = s + 1
+    }
+    let pt = ph + pl / 4294967296
+    let nt = nh + nl / 4294967296
+    if pt != nt or pl modulo 4294967296 != nl modulo 4294967296 { return 0 }
+    1
+}

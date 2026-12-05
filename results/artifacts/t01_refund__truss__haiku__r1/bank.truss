@@ -1,0 +1,22 @@
+// PAY-1182: partial refunds against a captured payment.
+//
+// All amounts are minor units (cents) and are arbitrary UInt64 values.
+// Returns the new total refunded (refunded_so_far + request) if the refund is
+// accepted, or 0 if it is rejected. A rejected request never refunds a partial
+// amount. Accepted results are always nonzero, since request > 0 is required.
+function refund(captured: UInt64, refunded_so_far: UInt64, request: UInt64) -> UInt64
+    ensures if request == 0
+            or refunded_so_far > captured
+            or to_natural(refunded_so_far) + to_natural(request) > to_natural(captured) {
+        result == 0
+    } else {
+        to_natural(result) == to_natural(refunded_so_far) + to_natural(request)
+            and to_natural(result) <= to_natural(captured)
+    }
+    terminates
+{
+    if request == 0 or refunded_so_far > captured or request > captured - refunded_so_far {
+        return 0
+    }
+    refunded_so_far + request
+}

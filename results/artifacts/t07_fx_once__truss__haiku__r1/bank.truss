@@ -1,0 +1,39 @@
+// CARD-618: amount to bill the cardholder, in minor units of card_ccy.
+//
+// Requires only the bounds the spec guarantees. The contract states the
+// same-currency rule exactly and an upper bound on the conversion path. It does
+// not state the conversion-and-fee rule exactly: the checker cannot relate
+// amount * rate_e6 to its mathematical value, so that rule is checked only by
+// the example vectors run against this body.
+function billed_amount(amount: UInt64, amount_ccy: UInt64, card_ccy: UInt64, rate_e6: UInt64) -> UInt64
+    requires amount <= 1000000000
+    requires rate_e6 >= 1 and rate_e6 <= 100000000
+    ensures if amount_ccy == card_ccy {
+        result == amount
+    } else {
+        to_natural(result) <= 10100000000000
+    }
+    terminates
+{
+    if amount_ccy == card_ccy {
+        return amount
+    }
+    // JPY (392) and KRW (410) have no minor units; all other codes have two.
+    let amount_zero_dp = amount_ccy == 392 or amount_ccy == 410
+    let card_zero_dp = card_ccy == 392 or card_ccy == 410
+    // Scale so that amount * rate_e6 / den is in card minor units.
+    let mutable num_scale: UInt64 = 1
+    let mutable den: UInt64 = 1000000
+    if amount_zero_dp and card_zero_dp == false {
+        num_scale = 100
+    }
+    if card_zero_dp and amount_zero_dp == false {
+        den = 100000000
+    }
+    // Round half up to a whole card minor unit.
+    let x = amount * rate_e6 * num_scale
+    let converted = (x + den / 2) / den
+    // 1% foreign transaction fee on the converted amount, rounded half up.
+    let fee = (converted + 50) / 100
+    converted + fee
+}

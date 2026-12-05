@@ -1,0 +1,18 @@
+// BILL-310: card processing fee.
+// Fee = ceil(gross * 29 / 1000) + 30, floored at 50, capped at gross.
+// The fee depends on gross only; discount does not affect it.
+function processing_fee(gross: UInt64, discount: UInt64) -> UInt64
+    requires discount <= gross
+    requires gross <= 1000000000000
+    // Division is not available in proofs, so the ceiling is stated as: let p = result - 30,
+    // then 29*gross <= 1000*p < 29*gross + 1000 (i.e. 29*gross + 30000 <= 1000*result < 29*gross + 31000).
+    // Cases: fee = p + 30 when 50 <= p + 30 <= gross; fee = 50 when p + 30 < 50 <= gross;
+    // fee = gross when gross < max(p + 30, 50).
+    ensures result <= gross and ((29 * gross + 30000 <= 1000 * result and 1000 * result < 29 * gross + 31000 and result >= 50) or (result == 50 and gross >= 50 and 29 * gross <= 19000) or (result == gross and (gross < 50 or 971 * gross < 30000)))
+    terminates
+{
+    let percent = (gross * 29 + 999) / 1000
+    let raw = percent + 30
+    let floored = if raw < 50 { 50 } else { raw }
+    if floored > gross { gross } else { floored }
+}

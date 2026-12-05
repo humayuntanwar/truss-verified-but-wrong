@@ -1,0 +1,11 @@
+{
+  "run_id": "t07_fx_once__truss__haiku__r2",
+  "mutant": "ignores_zero_decimal_ccys",
+  "spec_line": "CARD-618: amount to bill the cardholder\n\n\"Minor units: every currency has\n2 decimal places except JPY (392)\nand KRW (410), which have none.\nSo 1,000 JPY is amount = 1000,\nand 10.00 USD is amount = 1000.\"\n\n\"Convert once with rate_e6, rounding\nhalf up ..., then add a 1% foreign\ntransaction fee computed on that\nconverted amount.\"",
+  "contract_lines": "function billed_amount(\n    amount: UInt64,\n    amount_ccy: UInt64,\n    card_ccy: UInt64,\n    rate_e6: UInt64) -> UInt64\n  requires amount <= 1000000000\n  requires rate_e6 >= 1\n       and rate_e6 <= 100000000\n  ensures if amount_ccy == card_ccy {\n      result == amount\n  } else { true }\n  terminates",
+  "note": "The agent's own body was right (passed 10/10 hidden cases). But its proved contract says nothing about conversion,\nso a body that forgets JPY has no cents also passes truss check, and bills 7 cents for a 1,000 yen charge.",
+  "test_labels": {
+    "jpy_usd": "1,000 JPY billed to a USD card",
+    "krw_eur": "150,000 KRW billed to a EUR card"
+  }
+}

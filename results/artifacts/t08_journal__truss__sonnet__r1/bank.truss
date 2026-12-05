@@ -1,0 +1,64 @@
+function is_balanced(amounts: &Slice<Int64>) -> UInt64
+    effects { read(amounts) }
+    requires amounts.len <= 1000
+    ensures result <= 1
+    terminates
+{
+    let n = amounts.len
+    let mutable i: UnsignedWord = 0
+    let mutable pos_hi: UInt64 = 0
+    let mutable pos_lo: UInt64 = 0
+    let mutable neg_hi: UInt64 = 0
+    let mutable neg_lo: UInt64 = 0
+    while i < n
+        invariant i <= n
+        invariant pos_lo < 9223372036854775808 and neg_lo < 9223372036854775808
+        invariant pos_hi <= i and neg_hi <= i
+        decreases to_natural(n) - to_natural(i)
+    {
+        let a = amounts[i]
+        if a > 0 {
+            let m = UInt64(a)
+            let s = pos_lo + m
+            if s >= 9223372036854775808 {
+                pos_lo = s - 9223372036854775808
+                pos_hi = pos_hi + 1
+            } else {
+                pos_lo = s
+            }
+        } else if a < 0 {
+            let m = UInt64(0 - (a + 1)) + 1
+            let s = neg_lo + m
+            if s >= 9223372036854775808 {
+                neg_lo = s - 9223372036854775808
+                neg_hi = neg_hi + 1
+            } else {
+                neg_lo = s
+            }
+        }
+        i = i + 1
+    }
+    if pos_hi == neg_hi and pos_lo == neg_lo { 1 } else { 0 }
+}
+
+function journal_is_valid(accounts: &Slice<UInt64>, amounts: &Slice<Int64>) -> UInt64
+    effects { read(accounts), read(amounts) }
+    requires accounts.len == amounts.len and accounts.len <= 1000
+    ensures if result == 1 { forall(r, amounts.len, amounts[r] != 0) } else { true }
+    ensures if result == 1 { forall(s, accounts.len, accounts[s] != 0) } else { true }
+    terminates
+{
+    let n = amounts.len
+    let mutable i: UnsignedWord = 0
+    while i < n
+        invariant i <= n
+        invariant forall(k, i, amounts[k] != 0)
+        invariant forall(k, i, accounts[k] != 0)
+        decreases to_natural(n) - to_natural(i)
+    {
+        if amounts[i] == 0 { return 0 }
+        if accounts[i] == 0 { return 0 }
+        i = i + 1
+    }
+    is_balanced(amounts)
+}

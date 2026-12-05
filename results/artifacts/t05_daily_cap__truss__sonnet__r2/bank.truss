@@ -1,0 +1,84 @@
+// Seconds to add to a UTC timestamp so that integer division by 86400 gives the
+// local calendar day. Whole days of offset do not change which spends share a
+// day, so only the offset modulo one day matters.
+function day_shift(utc_offset_minutes: Int64) -> Int64
+    ensures result >= 0 and result < 86400
+    terminates
+{
+    let r = utc_offset_minutes modulo 1440
+    if r >= 0 and r < 1440 { r * 60 } else { 0 }
+}
+
+function local_day(t: Int64, shift: Int64) -> Int64
+    requires t >= 0 and t <= 4000000000
+    requires shift >= 0 and shift < 86400
+    ensures 86400 * result <= t + shift and t + shift < 86400 * result + 86400
+    terminates
+{
+    let x = t + shift
+    let guess = x / 86400
+    // The division result is only a starting point; the loops below establish
+    // the exact floor in a form the checker can use.
+    let mutable q: Int64 = if guess >= 0 and guess <= 50000 { guess } else { 0 }
+    while q > 0 and q * 86400 > x
+        invariant q >= 0 and q <= 50000
+        decreases q
+    {
+        q = q - 1
+    }
+    while (q + 1) * 86400 <= x
+        invariant q >= 0 and q <= 50000 and q * 86400 <= x
+        decreases 50000 - q
+    {
+        q = q + 1
+    }
+    q
+}
+
+function within_daily_cap(times: &Slice<Int64>, amounts: &Slice<UInt64>, new_time: Int64, new_amount: UInt64, utc_offset_minutes: Int64, cap: UInt64) -> UInt64
+    effects { read(times), read(amounts) }
+    requires times.len == amounts.len
+    requires times.len <= 1000
+    requires new_time >= 0 and new_time <= 4000000000
+    requires new_amount <= 1000000000000 and cap <= 1000000000000
+    requires forall(i, times.len, times[i] >= 0 and times[i] <= 4000000000)
+    requires forall(i, amounts.len, amounts[i] <= 1000000000000)
+    ensures result <= 1
+        and (if new_amount > cap { result == 0 } else { true })
+        and forall(i, times.len,
+            if times[i] == new_time and to_natural(amounts[i]) + to_natural(new_amount) > to_natural(cap) {
+                result == 0
+            } else { true })
+    terminates
+{
+    let shift = day_shift(utc_offset_minutes)
+    let new_day = local_day(new_time, shift)
+    let mutable total: UInt64 = new_amount
+    let mutable i: UnsignedWord = 0
+    while i < times.len
+        invariant i <= times.len and i <= 1000
+        invariant to_natural(new_amount) <= to_natural(total)
+        invariant to_natural(total) <= to_natural(new_amount) + to_natural(i) * 1000000000000
+        invariant forall(j, i, if times[j] == new_time and to_natural(amounts[j]) + to_natural(new_amount) > to_natural(cap) { false } else { true })
+        decreases to_natural(times.len) - to_natural(i)
+    {
+        proof { assert instantiate(k, times.len, times[k] >= 0 and times[k] <= 4000000000, i)
+            assert instantiate(k, amounts.len, amounts[k] <= 1000000000000, i) }
+        if times[i] == new_time and amounts[i] + new_amount > cap { return 0 }
+        if times[i] == new_time {
+            total = total + amounts[i]
+        } else if local_day(times[i], shift) == new_day {
+            total = total + amounts[i]
+        }
+        i = i + 1
+    }
+    if total <= cap {
+        proof {
+            assert i == times.len
+            assert prove_forall(k, times.len,
+                if times[k] == new_time and to_natural(amounts[k]) + to_natural(new_amount) > to_natural(cap) { 1 == 0 } else { true },
+                instantiate(j, i, if times[j] == new_time and to_natural(amounts[j]) + to_natural(new_amount) > to_natural(cap) { false } else { true }, k))
+        }
+        1
+    } else { 0 }
+}

@@ -1,0 +1,47 @@
+// CARD-552: daily spend limit in the cardholder's time zone.
+//
+// Decide whether a new card spend fits the card's daily limit. Returns 1 to
+// approve or 0 to decline.
+//
+// A local day is floor((t + 60 * offset) / 86400). Write offset = 1440 * a + b
+// with b = offset modulo 1440 in [0, 1440). Then t + 60 * offset equals
+// (t + 60 * b) + 86400 * a, so two times fall on the same local day exactly
+// when (t + 60 * b) / 86400 agrees for both. The shift by a whole number of
+// days does not change which times share a day, and this form cannot overflow
+// for any Int64 offset.
+function within_daily_cap(times: &Slice<Int64>, amounts: &Slice<UInt64>, new_time: Int64, new_amount: UInt64, utc_offset_minutes: Int64, cap: UInt64) -> UInt64
+    effects { read(times), read(amounts) }
+    requires times.len == amounts.len
+    requires times.len <= 1000
+    requires forall(i, times.len, times[i] >= 0 and times[i] <= 4000000000)
+    requires forall(i, times.len, amounts[i] <= 1000000000000)
+    requires new_time >= 0 and new_time <= 4000000000
+    requires new_amount <= 1000000000000 and cap <= 1000000000000
+    ensures (result == 0 or result == 1)
+        and (if new_amount > cap { result == 0 } else { true })
+        and (if result == 1 { to_natural(new_amount) <= to_natural(cap) } else { true })
+        and (if times.len == 0 { (result == 1) == (new_amount <= cap) } else { true })
+    terminates
+{
+    let offset_mod: Int64 = utc_offset_minutes modulo 1440
+    let minute_residue: UInt64 = UInt64(offset_mod) modulo 1440
+    let shift: Int64 = Int64(minute_residue * 60)
+    proof { assert shift >= 0 and shift < 86400 }
+    let target: Int64 = (new_time + shift) / 86400
+    let mutable total: UInt64 = 0
+    let mutable i: UnsignedWord = 0
+    while i < times.len
+        invariant i <= times.len
+        invariant to_natural(total) <= to_natural(i) * 1000000000000
+        invariant i > 0 or total == 0
+        decreases to_natural(times.len) - to_natural(i)
+    {
+        proof { assert instantiate(k, times.len, times[k] >= 0 and times[k] <= 4000000000, i) }
+        proof { assert instantiate(k, times.len, amounts[k] <= 1000000000000, i) }
+        if (times[i] + shift) / 86400 == target {
+            total = total + amounts[i]
+        }
+        i = i + 1
+    }
+    if total + new_amount <= cap { 1 } else { 0 }
+}

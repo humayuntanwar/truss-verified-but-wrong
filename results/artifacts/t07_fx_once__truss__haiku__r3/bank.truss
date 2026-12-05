@@ -1,0 +1,53 @@
+// CARD-618: amount to bill the cardholder, in minor units of the card currency.
+//
+// Minor-unit exponent: 0 for JPY (392) and KRW (410), 2 for every other currency.
+// Converting an amount in minor units of the transaction currency to minor units of
+// the card currency multiplies by rate_e6 / 10^6 and by 10^(exp(card) - exp(amount)).
+// That combined scale is 10^6 * 10^exp(amount) / 10^exp(card) =: denom, which is one of
+// 10^4 (zero-decimal amount, two-decimal card), 10^6 (same exponents), or 10^8
+// (two-decimal amount, zero-decimal card). Each case divides by a literal so the proof
+// checker can reason about it.
+//
+// Same currency: bill the amount unchanged (no conversion, no fee).
+// Otherwise: converted = round_half_up(amount * rate_e6 / denom), then
+//            fee       = round_half_up(converted / 100) (1%),
+//            bill      = converted + fee.
+//
+// Overflow budget: amount * rate_e6 <= 10^9 * 10^8 = 10^17 fits in UInt64. converted
+// <= 10^17 / 10^4 + 1 and bill <= 1.01 * 10^13 + 1, so the additions cannot trap.
+//
+// Open spec question: rate_e6 is capped at 10^8 (rate <= 100 card units per transaction
+// unit), so a JPY or KRW card billed from USD at a usual rate (e.g. 150 JPY/USD =
+// 150_000_000) is outside the stated input range and the precondition rejects it.
+// The bounds below follow the spec as written.
+//
+// Not expressed in ensures: the exact round-half-up formula. The proof checker cannot
+// relate the product amount * rate_e6 to its mathematical value, so only the bound on
+// the result is proved here.
+function billed_amount(amount: UInt64, amount_ccy: UInt64, card_ccy: UInt64, rate_e6: UInt64) -> UInt64
+    requires amount <= 1000000000
+    requires rate_e6 >= 1
+    requires rate_e6 <= 100000000
+    ensures if amount_ccy == card_ccy {
+        result == amount
+    } else {
+        to_natural(result) <= 10100000000000
+    }
+    terminates
+{
+    if amount_ccy == card_ccy {
+        return amount
+    }
+    let amount_zero_decimal = amount_ccy == 392 or amount_ccy == 410
+    let card_zero_decimal = card_ccy == 392 or card_ccy == 410
+    let scaled = amount * rate_e6
+    let converted = if amount_zero_decimal and card_zero_decimal == false {
+        (scaled + 5000) / 10000
+    } else if amount_zero_decimal == false and card_zero_decimal {
+        (scaled + 50000000) / 100000000
+    } else {
+        (scaled + 500000) / 1000000
+    }
+    let fee = (converted + 50) / 100
+    converted + fee
+}

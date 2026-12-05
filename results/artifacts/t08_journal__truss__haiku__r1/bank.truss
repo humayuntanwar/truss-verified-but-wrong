@@ -1,0 +1,11 @@
+contract Prefix {
+    model predicate excludes(items: &Slice<Int16>, end: UnsignedWord, key: Int16) {
+        forall(index, end, items[index] != key)
+    }
+
+    function absent(items: &Slice<Int16>, end: UnsignedWord, key: Int16) -> Bool
+        effects { read(items) }
+        requires end <= items.len
+        ensures if result { excludes(items, end, key) } else { true }
+        terminates
+}

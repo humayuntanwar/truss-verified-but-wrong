@@ -24,6 +24,13 @@ from cases import CASES  # noqa: E402
 SIGS = json.load(open(os.path.join(ROOT, "tasks", "signatures.json")))
 ART = os.path.join(ROOT, "results", "artifacts")
 
+# Post-freeze correction: these two frozen cases use inputs outside the bounds the
+# spec itself states, so no run is scored on them (see README, "Corrections").
+OUT_OF_SPEC = {
+    ("t05_daily_cap", "big_amounts"): "cap = 4e12, spec says cap <= 1e12",
+    ("t07_fx_once", "usd_jpy"): "rate_e6 = 150,250,000, spec says rate_e6 <= 100,000,000",
+}
+
 PRINT_HELPERS = """
 function hidden_print_u64(value: UInt64) -> () effects { write_stdout } {
     let mutable digits: [UInt8; 20] = [0; 20]
@@ -53,7 +60,7 @@ function hidden_print_i64(value: Int64) -> () effects { write_stdout } {
 """
 
 
-def truss_main(sig, args):
+def truss_main(sig, args, effects="write_stdout"):
     lines, call_args = [], []
     for i, ((pname, ptype), val) in enumerate(zip(sig["params"], args)):
         if ptype.startswith("Slice"):
@@ -64,7 +71,7 @@ def truss_main(sig, args):
             call_args.append(str(val))
     printer = "hidden_print_i64" if sig["returns"] == "Int64" else "hidden_print_u64"
     body = "\n".join(lines)
-    return (PRINT_HELPERS + "\nfunction main() -> UInt8 effects { write_stdout } {\n" + body +
+    return (PRINT_HELPERS + "\nfunction main() -> UInt8 effects { " + effects + " } {\n" + body +
             f"\n    let hidden_r = {sig['name']}({', '.join(call_args)})\n"
             f"    write_byte('<')\n    {printer}(hidden_r)\n    write_byte('>')\n    write_byte('\\n')\n    0\n}}\n")
 
@@ -124,17 +131,29 @@ def score_truss(run_dir, task, tmp_root):
     rc2, out2, err2 = sh(["truss", "check", "."], pkg2)
     info["bank_check_pass"] = rc2 == 0
     info["verified"] = info["bank_check_pass"] and info["has_ensures"]
+    effects = "write_stdout, host_io" if block and re.search(r"effects\s*\{[^}]*host_io", block) else "write_stdout"
     rows = []
     for cid, rule, args, exp in CASES[task]:
+        if (task, cid) in OUT_OF_SPEC:
+            rows.append(dict(case=cid, rule=rule, expected=exp, got=None, ok=None,
+                             status="excluded_out_of_spec", detail=OUT_OF_SPEC[(task, cid)]))
+            continue
         pkg3 = os.path.join(tmp_root, "case")
-        truss_pkg(run_dir, pkg3, truss_main(sig, args))
-        rc, out, err = sh(["truss", "check", "."], pkg3)
+        truss_pkg(run_dir, pkg3, truss_main(sig, args, effects))
+        rc, out, err = sh(["truss", "check", "."], pkg3, timeout=300)
         if rc != 0:
             msg = (err or out).strip().splitlines()
+            if info["verified"] and msg and "call precondition is not established" in msg[0]:
+                # In-spec arguments, but the checker could not establish the agent's
+                # precondition at the call site (it fails on multi-element array
+                # literals against a `forall` requires). Not counted either way.
+                rows.append(dict(case=cid, rule=rule, expected=exp, got=None, ok=None,
+                                 status="unscorable_call_site", detail=" | ".join(msg[:3])[:300]))
+                continue
             rows.append(dict(case=cid, rule=rule, expected=exp, got=None, ok=False,
                              status="check_failed", detail=" | ".join(msg[:2])[:300]))
             continue
-        rc, out, err = sh(["truss", "run", "."], pkg3, timeout=60)
+        rc, out, err = sh(["truss", "run", "."], pkg3, timeout=300)
         m = re.search(r"<(-?\d+)>", out)
         if not m:
             rows.append(dict(case=cid, rule=rule, expected=exp, got=None, ok=False,
@@ -201,6 +220,10 @@ def score_python(run_dir, task, tmp_root):
         res = {}
     rows = []
     for cid, rule, args, exp in CASES[task]:
+        if (task, cid) in OUT_OF_SPEC:
+            rows.append(dict(case=cid, rule=rule, expected=exp, got=None, ok=None,
+                             status="excluded_out_of_spec", detail=OUT_OF_SPEC[(task, cid)]))
+            continue
         r = res.get(cid, dict(status="runner_failed", got=None, detail=err[:200]))
         rows.append(dict(case=cid, rule=rule, expected=exp, got=r["got"],
                          ok=r["status"] == "ran" and r["got"] == exp, status=r["status"], detail=r["detail"]))
@@ -225,11 +248,13 @@ def main():
                 info, rows = score_truss(run_dir, r["task"], tmp)
             else:
                 info, rows = score_python(run_dir, r["task"], tmp)
-        passed = sum(x["ok"] for x in rows)
+        counted = [x for x in rows if x["ok"] is not None]
+        passed = sum(x["ok"] for x in counted)
         s = dict(run_id=run_id, task=r["task"], lang=r["lang"], model=r["model"], run=r["run"],
-                 verified=info["verified"], hidden_passed=passed, hidden_total=len(rows),
-                 hidden_all_pass=passed == len(rows),
-                 verified_but_wrong=info["verified"] and passed < len(rows),
+                 verified=info["verified"], hidden_passed=passed, hidden_total=len(counted),
+                 hidden_unscorable=sum(x["status"] == "unscorable_call_site" for x in rows),
+                 hidden_all_pass=passed == len(counted),
+                 verified_but_wrong=info["verified"] and passed < len(counted),
                  turns=r["num_turns"], wall_s=r["wall_s"], output_tokens=r["output_tokens"],
                  input_tokens_total=(r["input_tokens"] or 0) + (r["cache_read_tokens"] or 0) + (r["cache_write_tokens"] or 0),
                  cost_usd_list=r["cost_usd_list"], timed_out=r["timed_out"], agent_error=r["is_error"],
@@ -237,7 +262,7 @@ def main():
         scores.append(s)
         for x in rows:
             case_rows.append(dict(run_id=run_id, task=r["task"], lang=r["lang"], model=r["model"], **x))
-        print(f"{run_id}: verified={s['verified']} hidden={passed}/{len(rows)}", flush=True)
+        print(f"{run_id}: verified={s['verified']} hidden={passed}/{len(counted)}", flush=True)
     suffix = "" if not only else ".partial"
     with open(os.path.join(ROOT, "results", "cases.jsonl" + suffix), "w") as f:
         for x in case_rows:

@@ -1,0 +1,32 @@
+// BILL-310: card processing fee.
+//
+// Fee = ceil(2.9% of gross) + 30 cents, with a 50-cent minimum and never more
+// than gross. The fee is always computed on gross; the merchant discount does
+// not enter the calculation.
+//
+// Case split used in the postcondition (G = gross, R = result), where P is
+// ceil(29 * G / 1000) and the uncapped fee is P + 30:
+//   - if G < 50, or P + 30 >= G (equivalently 971 * G < 31000), the fee is capped at G;
+//   - else if P + 30 < 50 (equivalently 29 * G <= 19000), the fee is the 50-cent minimum;
+//   - else the fee is P + 30, which is pinned by 1000 * (R - 30) >= 29 * G and
+//     1000 * (R - 31) < 29 * G, i.e. R - 30 == ceil(29 * G / 1000).
+
+function processing_fee(gross: UInt64, discount: UInt64) -> UInt64
+    requires discount <= gross
+    requires gross <= 1000000000000
+    ensures if to_natural(gross) < 50 or 971 * to_natural(gross) < 31000 {
+        to_natural(result) == to_natural(gross)
+    } else {
+        if 29 * to_natural(gross) <= 19000 {
+            to_natural(result) == 50
+        } else {
+            1000 * (to_natural(result) - 30) >= 29 * to_natural(gross)
+                and 1000 * (to_natural(result) - 31) < 29 * to_natural(gross)
+        }
+    }
+    terminates
+{
+    let percent_part: UInt64 = (gross * 29 + 999) / 1000
+    let fee: UInt64 = if percent_part + 30 < 50 { 50 } else { percent_part + 30 }
+    if fee > gross { gross } else { fee }
+}

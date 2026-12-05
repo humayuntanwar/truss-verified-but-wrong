@@ -1,0 +1,25 @@
+function round_mag(m: UInt64) -> UInt64
+    requires m <= 9223372036854775808
+    ensures result * 100 <= m + 50 and m <= result * 100 + 50
+    terminates
+{
+    let q = m / 100
+    let r = m - q * 100
+    if r > 50 or (r == 50 and q modulo 2 != 0) { q + 1 } else { q }
+}
+
+function to_cents(amount_e4: Int64) -> Int64
+    ensures result * 100 - amount_e4 <= 50 and amount_e4 - result * 100 <= 50
+        and (amount_e4 >= 0 or result <= 0)
+        and (amount_e4 <= 0 or result >= 0)
+    terminates
+{
+    if amount_e4 >= 0 {
+        let c = round_mag(UInt64(amount_e4))
+        Int64(c)
+    } else {
+        let m = UInt64(0 - (amount_e4 + 1)) + 1
+        let c = round_mag(m)
+        0 - Int64(c)
+    }
+}

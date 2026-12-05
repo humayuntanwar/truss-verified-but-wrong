@@ -1,0 +1,11 @@
+function f(t: Int64, shift: Int64) -> UInt64
+    requires t >= 0 and t <= 4000000000
+    requires shift >= -86400 and shift <= 86400
+    terminates
+{
+    let u = UInt64(t + shift + 86400)
+    let q = u / 86400
+    proof { assert q * 86400 <= t + shift + 86400 and t + shift + 86400 < q * 86400 + 86400 }
+    q
+}
+function main() -> UInt8 { 0 }

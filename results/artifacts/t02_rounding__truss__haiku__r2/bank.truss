@@ -1,0 +1,41 @@
+function to_cents(amount_e4: Int64) -> Int64
+    ensures amount_e4 - 100 * result >= -50
+        and amount_e4 - 100 * result <= 50
+        and ((amount_e4 - 100 * result != 50 and amount_e4 - 100 * result != -50)
+            or (result >= 0 and word_remainder<UInt64>(to_natural(result), 2) == 0)
+            or (result < 0 and word_remainder<UInt64>(to_natural(-result), 2) == 0))
+    terminates
+{
+    let negative = amount_e4 < 0
+    let magnitude: UInt64 = if negative {
+        UInt64(-(amount_e4 + 1)) + 1
+    } else {
+        UInt64(amount_e4)
+    }
+    proof {
+        assert (negative and to_natural(magnitude) == to_natural(-amount_e4)) or (negative == false and to_natural(magnitude) == to_natural(amount_e4))
+    }
+    let whole: UInt64 = magnitude / 100
+    let rest: UInt64 = magnitude - whole * 100
+    proof { assert rest < 100 and to_natural(magnitude) == 100 * to_natural(whole) + to_natural(rest) }
+    let whole_par: UInt64 = whole modulo 2
+    proof { assert whole_par == word_remainder<UInt64>(whole, 2) }
+    let round_up = rest > 50 or (rest == 50 and whole_par == 1)
+    let cents: UInt64 = if round_up { whole + 1 } else { whole }
+    let cents_par: UInt64 = cents modulo 2
+    proof { assert cents_par == word_remainder<UInt64>(cents, 2) }
+    let whole_half: UInt64 = whole / 2
+    proof { assert whole == 2 * whole_half + whole_par and whole_par < 2 }
+    let cents_half: UInt64 = cents / 2
+    proof { assert cents == 2 * cents_half + cents_par and cents_par < 2 }
+    proof { assert rest != 50 or cents_par == 0 }
+    if negative {
+        let out: Int64 = -Int64(cents)
+        proof { assert amount_e4 - 100 * out == 100 * to_natural(cents) - to_natural(magnitude) }
+        out
+    } else {
+        let out: Int64 = Int64(cents)
+        proof { assert amount_e4 - 100 * out == to_natural(magnitude) - 100 * to_natural(cents) }
+        out
+    }
+}

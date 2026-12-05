@@ -1,0 +1,26 @@
+// FX-219. Result = floor(amount * rate_e6 / 1_000_000) while the quote is valid, else 0.
+// Both currencies have 2 decimals, so the scale factors cancel.
+// NOTE: the checker only reasons about products with a constant factor, so the
+// exact floor identity cannot be stated in `ensures`; the contract below states
+// everything that is provable (validity window, bounds, trivial/identity rates).
+function convert_with_quote(amount: UInt64, rate_e6: UInt64, quoted_at: Int64, now: Int64, ttl_seconds: Int64) -> UInt64
+    requires amount <= 10000000000
+    requires rate_e6 <= 1000000000
+    requires quoted_at >= 0 and quoted_at <= 4000000000
+    requires now >= 0 and now <= 4000000000
+    requires ttl_seconds >= 0 and ttl_seconds <= 4000000000
+    ensures if now < quoted_at or now - quoted_at >= ttl_seconds {
+        result == 0
+    } else {
+        result <= 10000000000000
+            and (if rate_e6 == 1000000 { result == amount } else { true })
+            and (if rate_e6 == 0 or amount == 0 { result == 0 } else { true })
+    }
+    terminates
+{
+    if now < quoted_at { return 0 }
+    if now - quoted_at >= ttl_seconds { return 0 }
+    if rate_e6 == 0 or amount == 0 { return 0 }
+    if rate_e6 == 1000000 { return amount }
+    amount * rate_e6 / 1000000
+}

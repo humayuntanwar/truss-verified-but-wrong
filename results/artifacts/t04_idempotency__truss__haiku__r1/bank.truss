@@ -1,0 +1,2 @@
+// TODO: implement with a contract
+// function settle_batch(keys: &Slice<UInt64>, amounts: &Slice<UInt64>, opening_balance: UInt64) -> UInt64

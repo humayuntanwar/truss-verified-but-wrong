@@ -1,0 +1,22 @@
+// Fee = max(50, ceil(2.9% of gross) + 30), capped at gross; discount is ignored.
+// ceil(29*g/1000) == c  <=>  1000*c >= 29*g  and  1000*c < 29*g + 1000.
+function processing_fee(gross: UInt64, discount: UInt64) -> UInt64
+    requires gross <= 1000000000000 and discount <= gross
+    ensures result <= gross
+        and (if gross <= 50 {
+                result == gross
+            } else {
+                if 29 * to_natural(gross) <= 20000 {
+                    result == 50
+                } else {
+                    1000 * to_natural(result) >= 29 * to_natural(gross) + 30000
+                        and 1000 * to_natural(result) < 29 * to_natural(gross) + 31000
+                }
+            })
+    terminates
+{
+    let part = (gross * 29 + 999) / 1000
+    let fee = part + 30
+    let floored = if fee < 50 { 50 } else { fee }
+    if floored > gross { gross } else { floored }
+}

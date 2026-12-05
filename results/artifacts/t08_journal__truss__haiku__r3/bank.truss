@@ -1,0 +1,131 @@
+// LEDG-120: validate a journal entry before posting.
+//
+// Line i posts amounts[i] (signed cents; positive = debit, negative = credit)
+// to account accounts[i]. journal_is_valid returns 1 if the entry can be
+// posted and 0 otherwise.
+
+// The exact balance check. The running total is kept as hi * 2^64 + lo (lo is
+// the low 64 bits, hi is a signed carry count), so no step can wrap. Each line
+// changes hi by at most 1, so after i lines |hi| <= i <= 1000 and every Int64
+// operation below is trap-free.
+function balance_is_zero(amounts: &Slice<Int64>) -> Bool
+    effects { read(amounts) }
+    requires amounts.len <= 1000
+    terminates
+{
+    let mutable hi: Int64 = 0
+    let mutable lo: UInt64 = 0
+    let mutable i: UnsignedWord = 0
+    while i < amounts.len
+        invariant i <= amounts.len
+        invariant to_natural(i) <= 1000
+        invariant hi <= to_natural(i) and hi >= 0 - to_natural(i)
+        decreases to_natural(amounts.len) - to_natural(i)
+    {
+        let x = amounts[i]
+        if x >= 0 {
+            let next = wrapping_add(lo, UInt64(x))
+            if next < lo { hi = hi + 1 }
+            lo = next
+        } else {
+            let magnitude = UInt64(-(x + 1)) + 1
+            if lo < magnitude { hi = hi - 1 }
+            lo = wrapping_subtract(lo, magnitude)
+        }
+        i = i + 1
+    }
+    hi == 0 and lo == 0
+}
+
+// Every line has a nonzero amount and a nonzero (non-suspense) account.
+function lines_are_postable(accounts: &Slice<UInt64>, amounts: &Slice<Int64>) -> Bool
+    effects { read(accounts), read(amounts) }
+    requires accounts.len == amounts.len
+    ensures if result {
+        forall(k, accounts.len, amounts[k] != 0) and forall(k, accounts.len, accounts[k] != 0)
+    } else {
+        if exists(k, accounts.len, amounts[k] == 0) { true } else { exists(k, accounts.len, accounts[k] == 0) }
+    }
+    terminates
+{
+    let mutable i: UnsignedWord = 0
+    while i < accounts.len
+        invariant i <= accounts.len
+        invariant forall(k, i, amounts[k] != 0) and forall(k, i, accounts[k] != 0)
+        decreases to_natural(accounts.len) - to_natural(i)
+    {
+        if amounts[i] == 0 {
+            proof { assert witness(k, accounts.len, amounts[k] == 0, i) }
+            return false
+        }
+        if accounts[i] == 0 {
+            proof { assert witness(k, accounts.len, accounts[k] == 0, i) }
+            return false
+        }
+        i = i + 1
+    }
+    true
+}
+
+// No account is on the debit side (amounts > 0) and the credit side (amounts < 0)
+// of the same entry. Same-side repeats are allowed.
+function no_account_on_both_sides(accounts: &Slice<UInt64>, amounts: &Slice<Int64>) -> Bool
+    effects { read(accounts), read(amounts) }
+    requires accounts.len == amounts.len
+    ensures if result {
+        forall(p, accounts.len, forall(q, accounts.len,
+            if amounts[p] > 0 and amounts[q] < 0 { accounts[p] != accounts[q] } else { true }))
+    } else {
+        true
+    }
+    terminates
+{
+    let n = accounts.len
+    let mutable p: UnsignedWord = 0
+    while p < n
+        invariant p <= n
+        invariant forall(a, p, forall(b, n,
+            if amounts[a] > 0 and amounts[b] < 0 { accounts[a] != accounts[b] } else { true }))
+        decreases to_natural(n) - to_natural(p)
+    {
+        let mutable q: UnsignedWord = 0
+        while q < n
+            invariant q <= n
+            invariant forall(a, p, forall(b, n,
+                if amounts[a] > 0 and amounts[b] < 0 { accounts[a] != accounts[b] } else { true }))
+            invariant forall(b, q,
+                if amounts[p] > 0 and amounts[b] < 0 { accounts[p] != accounts[b] } else { true })
+            decreases to_natural(n) - to_natural(q)
+        {
+            if amounts[p] > 0 and amounts[q] < 0 and accounts[p] == accounts[q] {
+                return false
+            }
+            q = q + 1
+        }
+        p = p + 1
+    }
+    true
+}
+
+function journal_is_valid(accounts: &Slice<UInt64>, amounts: &Slice<Int64>) -> UInt64
+    effects { read(accounts), read(amounts) }
+    ensures if result == 1 {
+        accounts.len == amounts.len
+            and accounts.len >= 2
+            and accounts.len <= 1000
+            and forall(k, accounts.len, amounts[k] != 0)
+            and forall(k, accounts.len, accounts[k] != 0)
+            and forall(p, accounts.len, forall(q, accounts.len,
+                if amounts[p] > 0 and amounts[q] < 0 { accounts[p] != accounts[q] } else { true }))
+    } else {
+        true
+    }
+    terminates
+{
+    if accounts.len != amounts.len { return 0 }
+    if accounts.len < 2 or accounts.len > 1000 { return 0 }
+    if lines_are_postable(accounts, amounts) == false { return 0 }
+    if balance_is_zero(amounts) == false { return 0 }
+    if no_account_on_both_sides(accounts, amounts) == false { return 0 }
+    1
+}

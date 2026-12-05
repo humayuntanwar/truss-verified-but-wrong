@@ -1,0 +1,38 @@
+// FX-219: convert an amount using a locked FX quote.
+//
+// Units: amounts are in minor units (cents); rate_e6 is target units per source
+// unit times 1,000,000; times are unix seconds.
+//
+// Rules from SPEC.md:
+// - A quote is valid for ttl_seconds starting at quoted_at. At exactly
+//   quoted_at + ttl_seconds it has expired. Valid iff
+//   quoted_at <= now < quoted_at + ttl_seconds.
+// - now earlier than quoted_at (clock skew) means not valid.
+// - Not valid returns 0.
+// - A valid quote returns amount * rate_e6 / 1_000_000, rounded DOWN to a whole
+//   minor unit.
+//
+// Proof gap: the checker's proof language cannot relate a product or quotient of
+// two symbolic values (`amount * rate_e6`, `/ 1000000`) to the result, so the
+// round-down rule is implemented but NOT stated in the contract. The contract
+// only states the validity gate and the bound that follows from the input limits
+// (max 10,000,000,000 * 1,000,000,000 / 1,000,000 = 10,000,000,000,000).
+
+function convert_with_quote(amount: UInt64, rate_e6: UInt64, quoted_at: Int64, now: Int64, ttl_seconds: Int64) -> UInt64
+    requires amount <= 10000000000
+    requires rate_e6 <= 1000000000
+    requires quoted_at >= 0 and quoted_at <= 4000000000
+    requires now >= 0 and now <= 4000000000
+    requires ttl_seconds >= 0 and ttl_seconds <= 4000000000
+    ensures if now < quoted_at or now - quoted_at >= ttl_seconds {
+        result == 0
+    } else {
+        result <= 10000000000000
+    }
+    terminates
+{
+    if now < quoted_at or now - quoted_at >= ttl_seconds {
+        return 0
+    }
+    amount * rate_e6 / 1000000
+}

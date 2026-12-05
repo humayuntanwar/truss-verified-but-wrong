@@ -1,0 +1,32 @@
+// CARD-618. Currencies 392 (JPY) and 410 (KRW) have 0 minor-unit decimals, all others 2.
+// Result rule (different currencies): c = round_half_up(amount * rate_e6 / 10^6, scaled for
+// decimals), fee = round_half_up(c / 100), result = c + fee.
+// The proof language is affine (no variable*variable products, no division), so the
+// contract states: the exact same-currency rule, zero, and the exact rule at a rate of
+// exactly 1.000000 for each decimal-place combination.
+function billed_amount(amount: UInt64, amount_ccy: UInt64, card_ccy: UInt64, rate_e6: UInt64) -> UInt64
+    requires amount <= 1000000000
+    requires rate_e6 >= 1 and rate_e6 <= 100000000
+    ensures amount_ccy != card_ccy or result == amount
+    ensures amount != 0 or to_natural(result) == 0
+    ensures rate_e6 != 1000000 or amount_ccy == card_ccy or amount_ccy == 392 or amount_ccy == 410 or card_ccy == 392 or card_ccy == 410
+        or 100 * to_natural(result) <= 101 * to_natural(amount) + 50 and 101 * to_natural(amount) < 100 * to_natural(result) + 50
+    ensures rate_e6 != 1000000 or amount_ccy == card_ccy or amount_ccy != 392 and amount_ccy != 410
+        or card_ccy != 392 and card_ccy != 410 or 100 * to_natural(result) <= 101 * to_natural(amount) + 50 and 101 * to_natural(amount) < 100 * to_natural(result) + 50
+    ensures rate_e6 != 1000000 or amount_ccy != 392 and amount_ccy != 410 or card_ccy == 392 or card_ccy == 410
+        or to_natural(result) == 101 * to_natural(amount)
+    terminates
+{
+    if amount_ccy == card_ccy {
+        amount
+    } else {
+        let c: UInt64 = if (amount_ccy == 392 or amount_ccy == 410) == (card_ccy == 392 or card_ccy == 410) {
+            (amount * rate_e6 + 500000) / 1000000
+        } else if amount_ccy == 392 or amount_ccy == 410 {
+            (amount * rate_e6 + 5000) / 10000
+        } else {
+            (amount * rate_e6 + 50000000) / 100000000
+        }
+        c + (c + 50) / 100
+    }
+}

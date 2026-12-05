@@ -1,0 +1,26 @@
+// Round a magnitude (1/10,000 units) to cents, exact halves to the even cent.
+function round_mag(m: UInt64) -> UInt64
+    requires m <= 9223372036854775808
+    ensures result <= 92233720368547759
+        and 100 * result <= m + 50 and m <= 100 * result + 50
+    terminates
+{
+    let q = m / 100
+    let r = m - 100 * q
+    if r > 50 or (r == 50 and q modulo 2 == 1) { q + 1 } else { q }
+}
+
+// Nearest cent, ties to even, symmetric in sign. The checker cannot reason
+// about parity, so the tie-to-even rule is implemented but not stated here.
+function to_cents(amount_e4: Int64) -> Int64
+    ensures 100 * result - amount_e4 <= 50 and amount_e4 - 100 * result <= 50
+        and (amount_e4 < 0 or result >= 0)
+        and (amount_e4 > 0 or result <= 0)
+    terminates
+{
+    if amount_e4 >= 0 {
+        Int64(round_mag(UInt64(amount_e4)))
+    } else {
+        0 - Int64(round_mag(UInt64(0 - (amount_e4 + 1)) + 1))
+    }
+}

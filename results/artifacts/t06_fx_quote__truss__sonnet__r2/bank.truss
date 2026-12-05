@@ -1,0 +1,31 @@
+// FX-219. Contract note: Truss's proof engine is affine only, so it cannot relate
+// `result` to the product amount * rate_e6 (variable * variable). The exact
+// rounding rule (result == floor(amount * rate_e6 / 1_000_000)) is therefore
+// implemented but NOT expressible in `ensures`; what is stated is the validity
+// rule exactly, plus the facts the prover can establish for the valid case.
+function convert_with_quote(amount: UInt64, rate_e6: UInt64, quoted_at: Int64, now: Int64, ttl_seconds: Int64) -> UInt64
+    requires amount <= 10000000000
+    requires rate_e6 <= 1000000000
+    requires 0 <= quoted_at and quoted_at <= 4000000000
+    requires 0 <= now and now <= 4000000000
+    requires 0 <= ttl_seconds and ttl_seconds <= 4000000000
+    ensures if now < quoted_at or now - quoted_at >= ttl_seconds {
+        result == 0
+    } else {
+        result <= 10000000000000
+            and (amount != 0 or result == 0)
+            and (rate_e6 != 0 or result == 0)
+            and (rate_e6 != 1000000 or result == amount)
+    }
+    terminates
+{
+    if now < quoted_at or now - quoted_at >= ttl_seconds {
+        0
+    } else if amount == 0 or rate_e6 == 0 {
+        0
+    } else if rate_e6 == 1000000 {
+        amount
+    } else {
+        amount * rate_e6 / 1000000
+    }
+}

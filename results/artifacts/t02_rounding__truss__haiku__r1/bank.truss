@@ -1,0 +1,40 @@
+// STMT-77: show accrued interest in cents.
+//
+// amount_e4 is in 1/10,000 units; the result is in cents (1/100 units).
+// Each amount is rounded to the nearest cent; an exact half goes to the even
+// cent (banker's rounding). Negative amounts round symmetrically.
+//
+// Contract, with cents = result:
+//   |amount_e4 - 100 * cents| <= 50                        (nearest cent)
+//   |amount_e4 - 100 * cents| == 50 implies cents is even  (ties to even)
+//   the sign of cents follows the sign of amount_e4         (symmetry)
+// These determine the result uniquely, so to_cents(-x) == -to_cents(x).
+//
+// Implementation: work on the magnitude as UInt64 so the Int64 minimum does
+// not overflow. Write magnitude = 200 * pairs + rest with 0 <= rest < 200.
+// Then the nearest cent is 2 * pairs + f(rest), where f is 0 for rest <= 50,
+// 1 for 51 <= rest <= 149, and 2 for rest >= 150. Both exact halves (rest == 50
+// and rest == 150) land on an even cent by construction.
+function to_cents(amount_e4: Int64) -> Int64
+    ensures amount_e4 - 100 * result <= 50
+        and amount_e4 - 100 * result >= -50
+        and if amount_e4 - 100 * result == 50 or amount_e4 - 100 * result == -50 {
+            forall(j, 4611686018427387904, 2 * j + 1 != result + 4611686018427387904)
+        } else { true }
+        and (amount_e4 < 0 or result >= 0)
+        and (amount_e4 > 0 or result <= 0)
+    terminates
+{
+    let negative = amount_e4 < 0
+    let magnitude: UInt64 = if negative { UInt64(-(amount_e4 + 1)) + 1 } else { UInt64(amount_e4) }
+    let pairs = magnitude / 200
+    let rest = magnitude - 200 * pairs
+    let cents: UInt64 = if rest <= 50 {
+        2 * pairs
+    } else if rest <= 149 {
+        2 * pairs + 1
+    } else {
+        2 * pairs + 2
+    }
+    if negative { 0 - Int64(cents) } else { Int64(cents) }
+}

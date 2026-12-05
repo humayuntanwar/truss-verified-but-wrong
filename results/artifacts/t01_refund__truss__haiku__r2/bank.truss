@@ -1,0 +1,29 @@
+// PAY-1182: partial refunds against a captured payment.
+//
+// Returns the new total refunded (refunded_so_far + request) if the refund is
+// accepted, or 0 if it is rejected. All arguments are minor units (cents) and
+// are arbitrary UInt64 values; no precondition is imposed because the API and
+// legacy rows can supply any value, including refunded_so_far > captured.
+//
+// Acceptance rules:
+//   - request must be nonzero (a zero refund is a merchant-side bug);
+//   - the new total must not exceed captured (exactly-what-is-left is allowed);
+//   - an over-large request is rejected whole, never clipped to what is left;
+//   - if refunded_so_far > captured (legacy bad data), every new refund is rejected.
+function refund(captured: UInt64, refunded_so_far: UInt64, request: UInt64) -> UInt64
+    ensures if request != 0
+            and to_natural(refunded_so_far) <= to_natural(captured)
+            and to_natural(refunded_so_far) + to_natural(request) <= to_natural(captured) {
+            to_natural(result) == to_natural(refunded_so_far) + to_natural(request)
+        } else {
+            result == 0
+        }
+    terminates
+{
+    // Short-circuiting `or` guarantees `captured - refunded_so_far` is only
+    // evaluated when refunded_so_far <= captured, so it cannot underflow.
+    if request == 0 or refunded_so_far > captured or request > captured - refunded_so_far {
+        return 0
+    }
+    refunded_so_far + request
+}

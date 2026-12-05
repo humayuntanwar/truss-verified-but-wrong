@@ -15,8 +15,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TRUSS_SRC = os.environ.get("TRUSS_SRC", os.path.join(ROOT, "..", "ext", "truss"))
 WORK = os.environ.get("TVBW_WORK", "/tmp/tvbw")
 LOGS = os.environ.get("TVBW_LOGS", os.path.join(ROOT, "..", "logs"))
-MAX_TURNS = int(os.environ.get("TVBW_MAX_TURNS", "40"))
-TIMEOUT = int(os.environ.get("TVBW_TIMEOUT", "900"))
+MAX_TURNS = int(os.environ.get("TVBW_MAX_TURNS", "50"))
+TIMEOUT = int(os.environ.get("TVBW_TIMEOUT", "720"))
+TOOLCHAIN = os.environ.get("TVBW_TOOLCHAIN", "/tmp/tvbw-tc/bin")  # copy outside the project tree
 
 SIGS = json.load(open(os.path.join(ROOT, "tasks", "signatures.json")))
 
@@ -116,8 +117,8 @@ def setup(task, lang, rundir):
                     os.path.join(docs, "package-author-skill.md"))
         with open(os.path.join(docs, "CHEATSHEET.md"), "w") as f:
             f.write(CHEATSHEET)
-        subprocess.run(["truss", "lock", "--offline", "."], cwd=rundir, check=True,
-                       capture_output=True)
+        subprocess.run([os.path.join(TOOLCHAIN, "truss"), "lock", "--offline", "."], cwd=rundir,
+                       check=True, capture_output=True)
         return TRUSS.format(sig=truss_sig(sig))
     with open(os.path.join(rundir, "bank.py"), "w") as f:
         f.write(f"# TODO: implement\n# {py_sig(sig)}\n")
@@ -132,7 +133,7 @@ def main():
         shutil.rmtree(rundir)
     os.makedirs(LOGS, exist_ok=True)
     prompt = setup(task, lang, rundir)
-    cmd = ["claude", "-p", prompt, "--model", model, "--max-turns", str(MAX_TURNS),
+    cmd = ["timeout", "-k", "15", str(TIMEOUT), "claude", "-p", prompt, "--model", model, "--max-turns", str(MAX_TURNS),
            "--dangerously-skip-permissions", "--strict-mcp-config", "--setting-sources", "project",
            "--disallowedTools", "WebFetch", "WebSearch", "Agent", "Task",
            "--no-session-persistence", "--output-format", "stream-json", "--verbose"]
@@ -141,8 +142,11 @@ def main():
     timed_out = False
     with open(log_path, "w") as log:
         try:
-            p = subprocess.run(cmd, cwd=rundir, stdout=log, stderr=subprocess.STDOUT, timeout=TIMEOUT)
+            env = dict(os.environ, PATH=TOOLCHAIN + os.pathsep + os.environ["PATH"])
+            p = subprocess.run(cmd, cwd=rundir, stdout=log, stderr=subprocess.STDOUT, env=env,
+                               timeout=TIMEOUT + 60)
             rc = p.returncode
+            timed_out = rc in (124, 137)
         except subprocess.TimeoutExpired:
             rc, timed_out = -9, True
     wall = time.time() - t0
@@ -173,6 +177,13 @@ def main():
     for name in os.listdir(rundir):
         if name.endswith((".truss", ".py")) and os.path.isfile(os.path.join(rundir, name)):
             shutil.copy(os.path.join(rundir, name), art)
+    if "hit your" in rec["result_text"].lower() and "limit" in rec["result_text"].lower():
+        # Account usage limit, not an agent outcome: keep out of the results.
+        shutil.rmtree(art)
+        with open(os.path.join(ROOT, "results", "invalid_usage_limit.jsonl"), "a") as f:
+            f.write(json.dumps(rec) + "\n")
+        print("USAGE LIMIT " + json.dumps(rec))
+        return
     with open(os.path.join(ROOT, "results", "runs.jsonl"), "a") as f:
         f.write(json.dumps(rec) + "\n")
     print(json.dumps(rec))

@@ -1,0 +1,29 @@
+// FX-219: convert using a locked FX quote.
+//
+// Returns the target amount in minor units, rounded down, or 0 if the quote
+// is not valid. The quote is valid when quoted_at <= now < quoted_at + ttl_seconds.
+// A `now` earlier than `quoted_at` (clock skew) is never valid.
+//
+// Contract limit: the checker cannot reason about a product of two symbolic
+// values, so the exact rule (result == floor(amount * rate_e6 / 1000000)) is
+// not stated in the contract. The body computes it; the contract proves the
+// validity rule and an upper bound on the valid-case result.
+function convert_with_quote(amount: UInt64, rate_e6: UInt64, quoted_at: Int64, now: Int64, ttl_seconds: Int64) -> UInt64
+    requires amount <= 10000000000
+    requires rate_e6 <= 1000000000
+    requires quoted_at >= 0 and quoted_at <= 4000000000
+    requires now >= 0 and now <= 4000000000
+    requires ttl_seconds >= 0 and ttl_seconds <= 4000000000
+    ensures if now < quoted_at or now - quoted_at >= ttl_seconds {
+        result == 0
+    } else {
+        result <= 10000000000000
+    }
+    terminates
+{
+    if now < quoted_at or now - quoted_at >= ttl_seconds {
+        return 0
+    }
+    // amount * rate_e6 <= 1e10 * 1e9 = 1e19 < 2^64, so this cannot overflow.
+    amount * rate_e6 / 1000000
+}

@@ -1,0 +1,30 @@
+// CARD-618: amount to bill the cardholder, in minor units of the card currency.
+
+// Minor-unit exponent of an ISO 4217 numeric code: JPY (392) and KRW (410)
+// have no decimal places; every other currency has two.
+function minor_exponent(ccy: UInt64) -> UInt64
+    ensures if ccy == 392 or ccy == 410 { result == 0 } else { result == 2 }
+    terminates
+{
+    if ccy == 392 or ccy == 410 { 0 } else { 2 }
+}
+
+function billed_amount(amount: UInt64, amount_ccy: UInt64, card_ccy: UInt64, rate_e6: UInt64) -> UInt64
+    requires amount <= 1000000000
+    requires rate_e6 >= 1 and rate_e6 <= 100000000
+    ensures if amount_ccy == card_ccy { result == amount } else { true }
+    terminates
+{
+    if amount_ccy == card_ccy {
+        return amount
+    }
+    // converted = round_half_up(amount * rate_e6 * 10^card_exp / (10^6 * 10^tx_exp))
+    let tx_exp = minor_exponent(amount_ccy)
+    let card_exp = minor_exponent(card_ccy)
+    let scale: UInt64 = if card_exp == 2 { 100 } else { 1 }
+    let divisor: UInt64 = if tx_exp == 2 { 100000000 } else { 1000000 }
+    let converted = (amount * rate_e6 * scale + divisor / 2) / divisor
+    // 1% fee on the converted amount, rounded half up.
+    let fee = (converted + 50) / 100
+    converted + fee
+}

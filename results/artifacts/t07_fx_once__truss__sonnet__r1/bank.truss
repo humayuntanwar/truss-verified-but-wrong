@@ -1,0 +1,26 @@
+function billed_amount(amount: UInt64, amount_ccy: UInt64, card_ccy: UInt64, rate_e6: UInt64) -> UInt64
+    requires amount <= 1000000000 and rate_e6 >= 1 and rate_e6 <= 100000000
+    ensures (if amount_ccy == card_ccy { result == amount } else { true })
+        and (if amount_ccy != card_ccy and (amount_ccy == 392 or amount_ccy == 410) and (card_ccy == 392 or card_ccy == 410) { 2 * 1000000 * 100 * to_natural(result) <= 101 * (2 * to_natural(amount) * to_natural(rate_e6) + 1000000) + 2 * 1000000 * 50 and 101 * (2 * to_natural(amount) * to_natural(rate_e6) + 1000000) < 2 * 1000000 * (100 * to_natural(result) + 150) } else { true })
+        and (if amount_ccy != card_ccy and amount_ccy != 392 and amount_ccy != 410 and card_ccy != 392 and card_ccy != 410 { 2 * 1000000 * 100 * to_natural(result) <= 101 * (2 * to_natural(amount) * to_natural(rate_e6) + 1000000) + 2 * 1000000 * 50 and 101 * (2 * to_natural(amount) * to_natural(rate_e6) + 1000000) < 2 * 1000000 * (100 * to_natural(result) + 150) } else { true })
+        and (if amount_ccy != card_ccy and amount_ccy != 392 and amount_ccy != 410 and (card_ccy == 392 or card_ccy == 410) { 2 * 100000000 * 100 * to_natural(result) <= 101 * (2 * to_natural(amount) * to_natural(rate_e6) + 100000000) + 2 * 100000000 * 50 and 101 * (2 * to_natural(amount) * to_natural(rate_e6) + 100000000) < 2 * 100000000 * (100 * to_natural(result) + 150) } else { true })
+        and (if amount_ccy != card_ccy and (amount_ccy == 392 or amount_ccy == 410) and card_ccy != 392 and card_ccy != 410 { 2 * 10000 * 100 * to_natural(result) <= 101 * (2 * to_natural(amount) * to_natural(rate_e6) + 10000) + 2 * 10000 * 50 and 101 * (2 * to_natural(amount) * to_natural(rate_e6) + 10000) < 2 * 10000 * (100 * to_natural(result) + 150) } else { true })
+    terminates
+{
+    if amount_ccy == card_ccy {
+        amount
+    } else {
+        let da = if amount_ccy == 392 or amount_ccy == 410 { 0 } else { 2 }
+        let dc = if card_ccy == 392 or card_ccy == 410 { 0 } else { 2 }
+        proof { assert to_natural(amount * rate_e6) == to_natural(amount) * to_natural(rate_e6) }
+        let c = if da == dc { (amount * rate_e6 + 500000) / 1000000 }
+                else if da == 2 { (amount * rate_e6 + 50000000) / 100000000 }
+                else if da == 0 { (amount * rate_e6 + 5000) / 10000 }
+                else { 0 }
+        let f = (c + 50) / 100
+        proof { assert 100 * to_natural(f) <= to_natural(c) + 50 and to_natural(c) <= 100 * to_natural(f) + 49 }
+        proof { assert 20000 * to_natural(c) <= 2 * to_natural(amount) * to_natural(rate_e6) + 10000 or da != 0 or dc != 2 }
+        proof { assert 2 * to_natural(amount) * to_natural(rate_e6) + 10000 < 20000 * to_natural(c) + 20000 or da != 0 or dc != 2 }
+        c + f
+    }
+}

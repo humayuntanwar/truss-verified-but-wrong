@@ -1,0 +1,7 @@
+{
+  "run_id": "t02_rounding__truss__sonnet__r1",
+  "mutant": "half_up_away_from_zero",
+  "spec_line": "STMT-77: show accrued interest in cents\n\n\"Round to the nearest cent.\nExact halves round to the even\ncent (banker's rounding),\nso 1.2350 shows as 1.24\nand 1.2250 shows as 1.22.\"",
+  "contract_lines": "// Nearest cent, ties to even, symmetric\n// in sign. The checker cannot reason\n// about parity, so the tie-to-even rule\n// is implemented but not stated here.\nfunction to_cents(amount_e4: Int64)\n    -> Int64\n  ensures 100 * result - amount_e4 <= 50\n    and amount_e4 - 100 * result <= 50\n    and (amount_e4 < 0 or result >= 0)\n    and (amount_e4 > 0 or result <= 0)\n  terminates",
+  "note": "The agent's own code was right. But its proof only says \"nearest cent\", so a half-up body also verifies against it, and fails the bank's tests."
+}

@@ -1,0 +1,76 @@
+function journal_is_valid(accounts: &Slice<UInt64>, amounts: &Slice<Int64>) -> UInt64
+    effects { read(accounts), read(amounts) }
+    requires accounts.len == amounts.len and amounts.len <= 1000
+    ensures result <= 1
+        and (if result == 1 {
+            amounts.len >= 2
+                and forall(i, amounts.len, amounts[i] != 0)
+                and forall(i, amounts.len, accounts[i] != 0)
+        } else { true })
+    terminates
+{
+    let n = amounts.len
+    if n < 2 {
+        return 0
+    }
+    let mutable pl: UInt64 = 0
+    let mutable ph: UInt64 = 0
+    let mutable nl: UInt64 = 0
+    let mutable nh: UInt64 = 0
+    let mutable i: UnsignedWord = 0
+    while i < n
+        invariant i <= n
+        invariant n <= 1000
+        invariant pl <= 4294967295 * i
+        invariant nl <= 4294967295 * i
+        invariant ph <= 2147483648 * i
+        invariant nh <= 2147483648 * i
+        invariant forall(k, i, amounts[k] != 0)
+        invariant forall(k, i, accounts[k] != 0)
+        decreases n - i
+    {
+        let a = amounts[i]
+        if a == 0 or accounts[i] == 0 {
+            return 0
+        }
+        if a > 0 {
+            let m = UInt64(a)
+            pl = pl + m modulo 4294967296
+            ph = ph + m / 4294967296
+        } else if a < 0 {
+            let m = UInt64(-(a + 1)) + 1
+            nl = nl + m modulo 4294967296
+            nh = nh + m / 4294967296
+        }
+        i = i + 1
+    }
+    let ph2 = ph + pl / 4294967296
+    let nh2 = nh + nl / 4294967296
+    if ph2 != nh2 or pl modulo 4294967296 != nl modulo 4294967296 {
+        return 0
+    }
+    let mutable p: UnsignedWord = 0
+    while p < n
+        invariant p <= n
+        invariant n <= 1000
+        invariant forall(k, n, amounts[k] != 0)
+        decreases n - p
+    {
+        let mutable q: UnsignedWord = 0
+        while q < n
+            invariant q <= n
+            invariant p < n
+            invariant forall(k, n, amounts[k] != 0)
+            decreases n - q
+        {
+            if accounts[p] == accounts[q] {
+                if (amounts[p] > 0) != (amounts[q] > 0) {
+                    return 0
+                }
+            }
+            q = q + 1
+        }
+        p = p + 1
+    }
+    1
+}

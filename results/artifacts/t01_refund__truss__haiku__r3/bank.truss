@@ -1,0 +1,36 @@
+// PAY-1182: partial refunds against a captured payment.
+//
+// Returns the new total refunded (refunded_so_far + request) when the refund
+// is accepted, or 0 when it is rejected. All amounts are in minor units.
+//
+// Rejection cases (all return 0):
+//   - request == 0 (merchant-side bug)
+//   - refunded_so_far > captured (old rows over-refunded; reject any new refund)
+//   - request > captured - refunded_so_far (reject whole request, never clamp)
+//
+// Acceptance: request > 0, refunded_so_far <= captured, and the new total
+// stays <= captured (exactly-what-is-left is allowed). An accepted result is
+// therefore always >= 1, so 0 unambiguously means "rejected".
+//
+// No `requires`: the spec does not restrict inputs; every UInt64 argument is
+// possible and must be handled. The arithmetic is done in the mathematical
+// (unbounded) domain via to_natural in the contract, so the contract states
+// the rule without relying on machine-width wrapping.
+function refund(captured: UInt64, refunded_so_far: UInt64, request: UInt64) -> UInt64
+    ensures if request == 0
+            or to_natural(refunded_so_far) > to_natural(captured)
+            or to_natural(refunded_so_far) + to_natural(request) > to_natural(captured) {
+        result == 0
+    } else {
+        to_natural(result) == to_natural(refunded_so_far) + to_natural(request)
+            and to_natural(result) <= to_natural(captured)
+            and result != 0
+    }
+    terminates
+{
+    if request == 0 { return 0 }
+    if refunded_so_far > captured { return 0 }
+    let remaining = captured - refunded_so_far
+    if request > remaining { return 0 }
+    refunded_so_far + request
+}

@@ -1,0 +1,27 @@
+// BILL-310: card processing fee.
+// Fee = ceil(2.9% of gross) + 30 cents, minimum 50 cents, never more than gross.
+// The discount does not affect the fee: it is always computed on gross.
+//
+// Proof clauses avoid division: with p = result - 30 the rounded 2.9% part,
+// p is the least whole number with 1000 * p >= 29 * gross.
+function processing_fee(gross: UInt64, discount: UInt64) -> UInt64
+    requires gross <= 1000000000000
+    requires discount <= gross
+    ensures to_natural(result) <= to_natural(gross)
+        and (if to_natural(gross) < 50 {
+            result == gross
+        } else {
+            if 29 * to_natural(gross) <= 19000 {
+                to_natural(result) == 50
+            } else {
+                29 * to_natural(gross) <= 1000 * to_natural(result) - 30000
+                    and 1000 * to_natural(result) - 30000 < 29 * to_natural(gross) + 1000
+            }
+        })
+    terminates
+{
+    let percent_part: UInt64 = (gross * 29 + 999) / 1000
+    let fee: UInt64 = percent_part + 30
+    let floored: UInt64 = if fee < 50 { 50 } else { fee }
+    if floored > gross { gross } else { floored }
+}

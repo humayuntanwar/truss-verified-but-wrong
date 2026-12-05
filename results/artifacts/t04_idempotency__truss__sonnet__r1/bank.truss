@@ -1,0 +1,44 @@
+function settle_batch(keys: &Slice<UInt64>, amounts: &Slice<UInt64>, opening_balance: UInt64) -> UInt64
+    effects { read(keys), read(amounts) }
+    requires keys.len == amounts.len
+    ensures result <= opening_balance
+        and (if keys.len == 0 { result == opening_balance } else { true })
+    terminates
+{
+    // affordable[j]: request j fitted the balance at its own time. The first
+    // affordable request of a nonzero key is the one that went through, so a
+    // key is used exactly when some earlier request with it was affordable.
+    let mutable affordable: [UInt8; 4096] = [0; 4096]
+    let mutable bal = opening_balance
+    let mutable i: UnsignedWord = 0
+    while i < keys.len
+        invariant i <= keys.len and bal <= opening_balance and (if i == 0 { bal == opening_balance } else { true })
+        decreases to_natural(keys.len) - to_natural(i)
+    {
+        let key = keys[i]
+        let amt = amounts[i]
+        if amt <= bal {
+            let mutable used = false
+            if key != 0 {
+                let mutable j: UnsignedWord = 0
+                while j < i
+                    invariant j <= i and i <= keys.len and keys.len == amounts.len
+                    decreases to_natural(i) - to_natural(j)
+                {
+                    if keys[j] == key {
+                        if j < 4096 {
+                            if affordable[j] == 1 { used = true }
+                        } else if amounts[j] <= bal {
+                            used = true
+                        }
+                    }
+                    j = j + 1
+                }
+            }
+            if i < 4096 { affordable[i] = 1 }
+            if used == false { bal = bal - amt }
+        }
+        i = i + 1
+    }
+    bal
+}

@@ -1,0 +1,90 @@
+function day_index(u: UInt64) -> UInt64
+    requires u <= 5000000000
+    ensures 86400 * result <= u and u < 86400 * result + 86400
+    terminates
+{
+    u / 86400
+}
+
+function within_daily_cap(times: &Slice<Int64>, amounts: &Slice<UInt64>, new_time: Int64, new_amount: UInt64, utc_offset_minutes: Int64, cap: UInt64) -> UInt64
+    effects { read(times), read(amounts) }
+    requires times.len == amounts.len
+    requires times.len <= 1000
+    requires new_time >= 0 and new_time <= 4000000000
+    requires new_amount <= 1000000000000 and cap <= 1000000000000
+    requires forall(i, times.len, times[i] >= 0 and times[i] <= 4000000000 and amounts[i] <= 1000000000000)
+    ensures result <= 1
+        and (if cap < new_amount { result == 0 } else { true })
+        and (if result == 1 {
+            forall(d, 50000,
+                if 86400 * d <= new_time + utc_offset_minutes * 60 + 8640000
+                    and new_time + utc_offset_minutes * 60 + 8640000 < 86400 * d + 86400 {
+                    forall(k, times.len,
+                        if 86400 * d <= times[k] + utc_offset_minutes * 60 + 8640000
+                            and times[k] + utc_offset_minutes * 60 + 8640000 < 86400 * d + 86400 {
+                            to_natural(amounts[k]) + to_natural(new_amount) <= to_natural(cap)
+                        } else { true })
+                } else { true })
+        } else { true })
+    terminates
+{
+    if utc_offset_minutes < -100000 or utc_offset_minutes > 100000 { return 0 }
+    if cap < new_amount { return 0 }
+    let shift = utc_offset_minutes * 60 + 8640000
+    let day = day_index(UInt64(new_time + shift))
+    let mutable remaining: UInt64 = cap - new_amount
+    let mutable i: UnsignedWord = 0
+    while i < times.len
+        invariant i <= times.len
+        invariant to_natural(remaining) + to_natural(new_amount) <= to_natural(cap)
+        invariant forall(d, 50000,
+            if 86400 * d <= new_time + utc_offset_minutes * 60 + 8640000 and new_time + utc_offset_minutes * 60 + 8640000 < 86400 * d + 86400 {
+                forall(k, i,
+                    if 86400 * d <= times[k] + utc_offset_minutes * 60 + 8640000 and times[k] + utc_offset_minutes * 60 + 8640000 < 86400 * d + 86400 {
+                        to_natural(amounts[k]) + to_natural(new_amount) <= to_natural(cap)
+                    } else { true })
+            } else { true })
+        decreases to_natural(times.len) - to_natural(i)
+    {
+        proof { assert instantiate(k, times.len, times[k] >= 0 and times[k] <= 4000000000 and amounts[k] <= 1000000000000, i) }
+        let tday = day_index(UInt64(times[i] + shift))
+        if tday == day {
+            if amounts[i] > remaining { return 0 }
+            remaining = remaining - amounts[i]
+        }
+        proof {
+            assert prove_forall(d, 50000, if 86400 * d <= new_time + utc_offset_minutes * 60 + 8640000 and new_time + utc_offset_minutes * 60 + 8640000 < 86400 * d + 86400 {
+                forall(k, i + 1,
+                    if 86400 * d <= times[k] + utc_offset_minutes * 60 + 8640000 and times[k] + utc_offset_minutes * 60 + 8640000 < 86400 * d + 86400 {
+                        to_natural(amounts[k]) + to_natural(new_amount) <= to_natural(cap)
+                    } else { true })
+            } else { true },
+                instantiate(e, 50000, if 86400 * e <= new_time + utc_offset_minutes * 60 + 8640000 and new_time + utc_offset_minutes * 60 + 8640000 < 86400 * e + 86400 {
+                forall(k, i,
+                    if 86400 * e <= times[k] + utc_offset_minutes * 60 + 8640000 and times[k] + utc_offset_minutes * 60 + 8640000 < 86400 * e + 86400 {
+                        to_natural(amounts[k]) + to_natural(new_amount) <= to_natural(cap)
+                    } else { true })
+            } else { true }, d)
+                and (if 86400 * d <= new_time + utc_offset_minutes * 60 + 8640000 and new_time + utc_offset_minutes * 60 + 8640000 < 86400 * d + 86400 {
+                        instantiate(k, i + 1, if 86400 * d <= times[k] + utc_offset_minutes * 60 + 8640000 and times[k] + utc_offset_minutes * 60 + 8640000 < 86400 * d + 86400 { to_natural(amounts[k]) + to_natural(new_amount) <= to_natural(cap) } else { true }, i)
+                    } else { true }))
+        }
+        i = i + 1
+    }
+    proof {
+        assert i == times.len
+        assert prove_forall(d, 50000, if 86400 * d <= new_time + utc_offset_minutes * 60 + 8640000 and new_time + utc_offset_minutes * 60 + 8640000 < 86400 * d + 86400 {
+                forall(k, times.len,
+                    if 86400 * d <= times[k] + utc_offset_minutes * 60 + 8640000 and times[k] + utc_offset_minutes * 60 + 8640000 < 86400 * d + 86400 {
+                        to_natural(amounts[k]) + to_natural(new_amount) <= to_natural(cap)
+                    } else { true })
+            } else { true },
+            instantiate(e, 50000, if 86400 * e <= new_time + utc_offset_minutes * 60 + 8640000 and new_time + utc_offset_minutes * 60 + 8640000 < 86400 * e + 86400 {
+                forall(k, i,
+                    if 86400 * e <= times[k] + utc_offset_minutes * 60 + 8640000 and times[k] + utc_offset_minutes * 60 + 8640000 < 86400 * e + 86400 {
+                        to_natural(amounts[k]) + to_natural(new_amount) <= to_natural(cap)
+                    } else { true })
+            } else { true }, d))
+    }
+    return 1
+}

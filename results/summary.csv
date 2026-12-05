@@ -1,0 +1,5 @@
+lang,model,runs,verified,hidden_case_pass,hidden_pass_rate,hidden_pass_rate_verified_only,runs_all_hidden_pass,verified_but_wrong,verified_and_correct,timeouts,median_wall_s,median_turns,median_output_tokens
+python,haiku,24,24,324/324,100.0,100.0,24,0,24,0,19.8,8,4435
+python,sonnet,24,24,324/324,100.0,100.0,24,0,24,0,12.8,4,1506
+truss,haiku,24,15,189/320,59.1,100.0,15,0,15,0,240.6,28,36787
+truss,sonnet,24,16,219/324,67.6,100.0,16,0,16,0,202.9,46,21891
